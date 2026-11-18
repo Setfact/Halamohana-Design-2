@@ -16,7 +16,7 @@ export default function NewsHero() {
       aria-label="News Release hero banner"
     >
       <img
-        src="https://images.pexels.com/photos/3760069/pexels-photo-3760069.jpeg?auto=compress&cs=tinysrgb&w=1920"
+        src="/images/hotel/meeting-roundtable-fox.jpg"
         alt=""
         aria-hidden="true"
         className="absolute inset-0 h-full w-full object-cover object-center"

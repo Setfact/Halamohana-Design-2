@@ -32,7 +32,7 @@ export default function NewsManagementPage() {
     date: new Date().toISOString().slice(0, 10),
     excerpt: '',
     description: '',
-    thumbnail: 'https://images.pexels.com/photos/3760069/pexels-photo-3760069.jpeg?auto=compress&cs=tinysrgb&w=800',
+    thumbnail: '/images/hotel/exterior-facade.jpg',
     visibility: true,
   })
 
@@ -151,7 +151,7 @@ export default function NewsManagementPage() {
       date: new Date().toISOString().slice(0, 10),
       excerpt: '',
       description: '<p>Enter news article content here...</p>',
-      thumbnail: 'https://images.pexels.com/photos/3760069/pexels-photo-3760069.jpeg?auto=compress&cs=tinysrgb&w=800',
+      thumbnail: '/images/hotel/exterior-facade.jpg',
       visibility: true,
     })
     setViewMode('create')

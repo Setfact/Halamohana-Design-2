@@ -8,8 +8,7 @@ const properties = [
     name: "FOX Hotel Pekanbaru",
     type: "HOTEL",
     badgeColor: "bg-[#7A8C3C]",
-    image:
-      "https://images.pexels.com/photos/271624/pexels-photo-271624.jpeg?auto=compress&cs=tinysrgb&w=800",
+    image: "/images/hotel/room-suite-bedroom.jpg",
     description:
       "FOX Hotel Pekanbaru merupakan midscale hotel yang terletak di kawasan strategis di Jalan Riau dan hanya berjarak 30 menit berkendara dari Bandara Sultan Syarif Kasim II.",
     detail:
@@ -22,8 +21,7 @@ const properties = [
     name: "PekanbaruXchange",
     type: "MALL",
     badgeColor: "bg-[#B5B847]",
-    image:
-      "https://images.pexels.com/photos/1579253/pexels-photo-1579253.jpeg?auto=compress&cs=tinysrgb&w=800",
+    image: "/images/mall/px-facade-real-hires.jpg",
     description:
       "PekanbaruXchange adalah shopping center modern yang terletak di kawasan strategis Jalan Riau, Pekanbaru.",
     detail:

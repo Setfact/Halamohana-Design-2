@@ -24,7 +24,7 @@ export default function ManageGalleryPage() {
     phone: '',
     email: '',
     title: '',
-    image: 'https://images.pexels.com/photos/1134176/pexels-photo-1134176.jpeg?auto=compress&cs=tinysrgb&w=800',
+    image: '/images/hotel/exterior-facade.jpg',
     category: 'Architecture',
     visibility: true,
   })
@@ -168,7 +168,7 @@ export default function ManageGalleryPage() {
             phone: '',
             email: '',
             title: '',
-            image: 'https://images.pexels.com/photos/1134176/pexels-photo-1134176.jpeg?auto=compress&cs=tinysrgb&w=800',
+            image: '/images/hotel/exterior-facade.jpg',
             category: 'Architecture',
             visibility: true,
           })

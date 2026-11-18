@@ -17,7 +17,7 @@ export default function CareerHero() {
     >
       {/* Background image */}
       <img
-        src="https://images.pexels.com/photos/3184465/pexels-photo-3184465.jpeg?auto=compress&cs=tinysrgb&w=1920"
+        src="/images/hotel/meeting-boardroom.jpg"
         alt=""
         aria-hidden="true"
         className="absolute inset-0 h-full w-full object-cover object-center"

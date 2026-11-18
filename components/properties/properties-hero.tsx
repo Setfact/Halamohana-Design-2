@@ -17,7 +17,7 @@ export default function PropertiesHero() {
     >
       {/* Background image */}
       <img
-        src="https://images.pexels.com/photos/323705/pexels-photo-323705.jpeg?auto=compress&cs=tinysrgb&w=1920"
+        src="/images/hotel/hero-fox-hotel-wide.jpg"
         alt=""
         aria-hidden="true"
         className="absolute inset-0 h-full w-full object-cover object-center"

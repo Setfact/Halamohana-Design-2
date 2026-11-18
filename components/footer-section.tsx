@@ -170,7 +170,7 @@ export default function FooterSection() {
             {/* Large decorative logo — right side */}
             <div className="hidden md:flex items-center justify-center">
               <img
-                src="https://hebbkx1anhila5yf.public.blob.vercel-storage.com/logo__1_-removebg-preview-AArstaIVTRIMHtMo2H0gojKK9LBla1.png"
+                src="/images/logo/logo-dark-bg.png"
                 alt=""
                 aria-hidden="true"
                 style={{ height: "220px", width: "auto", opacity: 0.85 }}

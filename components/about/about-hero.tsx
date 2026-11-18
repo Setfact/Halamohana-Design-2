@@ -17,7 +17,7 @@ export default function AboutHero() {
     >
       {/* Background image */}
       <img
-        src="https://images.pexels.com/photos/1134176/pexels-photo-1134176.jpeg?auto=compress&cs=tinysrgb&w=1920"
+        src="/images/hotel/exterior-facade.jpg"
         alt=""
         aria-hidden="true"
         className="absolute inset-0 h-full w-full object-cover object-center"

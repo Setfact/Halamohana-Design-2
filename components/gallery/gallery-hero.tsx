@@ -16,7 +16,7 @@ export default function GalleryHero() {
       aria-label="Gallery hero banner"
     >
       <img
-        src="https://images.pexels.com/photos/1579739/pexels-photo-1579739.jpeg?auto=compress&cs=tinysrgb&w=1920"
+        src="/images/hotel/rooftop-skypool-evening.jpg"
         alt=""
         aria-hidden="true"
         className="absolute inset-0 h-full w-full object-cover object-center"

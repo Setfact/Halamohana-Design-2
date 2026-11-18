@@ -49,7 +49,7 @@ export default function Navbar() {
             aria-label="Halla Mohana — Home"
           >
             <img
-              src="https://hebbkx1anhila5yf.public.blob.vercel-storage.com/logo__1_-removebg-preview-AArstaIVTRIMHtMo2H0gojKK9LBla1.png"
+              src="/images/logo/logo.png"
               alt="Halla Mohana"
               style={{ height: "100px", width: "auto" }}
               className="object-contain transition-transform duration-300 group-hover:scale-105"

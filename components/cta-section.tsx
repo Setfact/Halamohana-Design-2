@@ -48,7 +48,7 @@ export default function CtaSection() {
         className="absolute inset-0 w-full h-full bg-cover bg-center"
         style={{
           backgroundImage:
-            "url('https://images.pexels.com/photos/258154/pexels-photo-258154.jpeg?auto=compress&cs=tinysrgb&w=1920')",
+            "url('/images/hotel/hero-corporate-wide.jpg')",
           transform: `translateY(${getParallaxOffset()}px)`,
           scale: "1.15",
           willChange: "transform",

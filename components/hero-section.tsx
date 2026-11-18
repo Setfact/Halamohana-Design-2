@@ -2,21 +2,24 @@
 
 import { useState, useEffect, useRef } from "react"
 
-const slides = [
+interface SlideItem {
+  image: string
+  label: string
+  videoSrc?: string
+}
+
+const slides: SlideItem[] = [
   {
-    videoSrc: "https://hebbkx1anhila5yf.public.blob.vercel-storage.com/7820473-hd_1920_1080_25fps-uMJkTDi3VwM3xWq9J5ZxrKWqARxToP.mp4",
-    poster: "",
-    label: "Kuala Lumpur",
+    image: "/images/hotel/overview-facade-landscape.jpg",
+    label: "Kawasan Terpadu Jl. Riau",
   },
   {
-    videoSrc: "https://hebbkx1anhila5yf.public.blob.vercel-storage.com/4185227-hd_1920_1080_25fps-NzswSs3FGe8NDQdJgxEVCzFd2wosgl.mp4",
-    poster: "",
-    label: "Jakarta",
+    image: "/images/hotel/exterior-drone.jpg",
+    label: "FOX Harris Hotel Pekanbaru",
   },
   {
-    videoSrc: "https://videos.pexels.com/video-files/3209828/3209828-uhd_2560_1440_25fps.mp4",
-    poster: "https://images.pexels.com/videos/3209828/pictures/preview-0.jpg",
-    label: "Bali",
+    image: "/images/mall/hero-px-mall.jpg",
+    label: "Pekanbaru Xchange",
   },
 ]
 
@@ -28,6 +31,14 @@ export default function HeroSection() {
   useEffect(() => {
     const t = setTimeout(() => setLoaded(true), 100)
     return () => clearTimeout(t)
+  }, [])
+
+  // Auto-play interval timer (every 7 seconds)
+  useEffect(() => {
+    const timer = setInterval(() => {
+      setCurrent((c) => (c + 1) % slides.length)
+    }, 7000)
+    return () => clearInterval(timer)
   }, [])
 
   useEffect(() => {
@@ -50,24 +61,34 @@ export default function HeroSection() {
       className="relative h-screen w-full overflow-hidden"
       aria-label="Hero — Halla Mohana"
     >
-      {/* ── Video layers ── */}
+      {/* ── Background visual layers ── */}
       {slides.map((slide, i) => (
         <div
           key={i}
-          className="absolute inset-0 transition-opacity duration-1000"
+          className="absolute inset-0 transition-opacity duration-1000 ease-in-out"
           style={{ opacity: i === current ? 1 : 0, zIndex: 0 }}
           aria-hidden={i !== current}
         >
-          <video
-            ref={(el) => { videoRefs.current[i] = el }}
-            src={slide.videoSrc}
-            poster={slide.poster}
-            autoPlay={i === 0}
-            muted
-            loop
-            playsInline
-            className="h-full w-full object-cover"
-          />
+          {slide.videoSrc ? (
+            <video
+              ref={(el) => { videoRefs.current[i] = el }}
+              src={slide.videoSrc}
+              poster={slide.image}
+              autoPlay={i === 0}
+              muted
+              loop
+              playsInline
+              className="h-full w-full object-cover"
+            />
+          ) : (
+            <img
+              src={slide.image}
+              alt={slide.label}
+              className={`h-full w-full object-cover object-center transition-transform duration-[8000ms] ease-out ${
+                i === current ? "scale-105" : "scale-100"
+              }`}
+            />
+          )}
         </div>
       ))}
 

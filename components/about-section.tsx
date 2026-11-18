@@ -107,7 +107,7 @@ export default function AboutSection() {
             <div className="absolute -bottom-4 -right-4 h-full w-full rounded-sm border border-[#B5B847]/40" aria-hidden="true" />
             <div className="relative overflow-hidden rounded-sm bg-[#2c3320] aspect-[4/5]">
               <img
-                src="https://images.pexels.com/photos/1134176/pexels-photo-1134176.jpeg?auto=compress&cs=tinysrgb&w=900"
+                src="/images/hotel/lobby-grand.jpg"
                 alt="Elegant hotel lobby interior reflecting PT Halla Mohana design philosophy"
                 className="h-full w-full object-cover opacity-90 transition-transform duration-700 hover:scale-105"
               />

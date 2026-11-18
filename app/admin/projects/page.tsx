@@ -22,7 +22,7 @@ export default function ManageProjectsPage() {
     title: '',
     category: 'Hotel',
     location: 'Pekanbaru, Riau',
-    image: 'https://images.pexels.com/photos/1134176/pexels-photo-1134176.jpeg?auto=compress&cs=tinysrgb&w=800',
+    image: '/images/hotel/exterior-facade.jpg',
     description: '',
     visibility: true,
   })
@@ -134,7 +134,7 @@ export default function ManageProjectsPage() {
         title: formData.title!,
         category: formData.category || 'Hotel',
         location: formData.location || 'Indonesia',
-        image: formData.image || 'https://images.pexels.com/photos/1134176/pexels-photo-1134176.jpeg?auto=compress&cs=tinysrgb&w=800',
+        image: formData.image || '/images/hotel/exterior-facade.jpg',
         description: formData.description || '',
         createTime: now,
         updated: now,
@@ -171,7 +171,7 @@ export default function ManageProjectsPage() {
             title: '',
             category: 'Hotel',
             location: 'Pekanbaru, Riau',
-            image: 'https://images.pexels.com/photos/1134176/pexels-photo-1134176.jpeg?auto=compress&cs=tinysrgb&w=800',
+            image: '/images/hotel/exterior-facade.jpg',
             description: '',
             visibility: true,
           })

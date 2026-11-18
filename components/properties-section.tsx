@@ -10,8 +10,7 @@ const properties = [
     name: "FOX Hotel Pekanbaru",
     location: "Jl. Riau, Pekanbaru",
     description: "A contemporary business hotel offering comfortable rooms and modern amenities in the heart of Pekanbaru.",
-    image:
-      "https://images.pexels.com/photos/1268855/pexels-photo-1268855.jpeg?auto=compress&cs=tinysrgb&w=800",
+    image: "/images/hotel/showcase-hotel-facade.jpg",
     imageAlt: "FOX Hotel Pekanbaru lobby",
   },
   {
@@ -19,8 +18,7 @@ const properties = [
     name: "PekanbaruXchange",
     location: "Jl. Riau, Pekanbaru",
     description: "A premier lifestyle and retail destination anchoring the commercial heart of Pekanbaru's most vibrant district.",
-    image:
-      "https://images.pexels.com/photos/1579253/pexels-photo-1579253.jpeg?auto=compress&cs=tinysrgb&w=800",
+    image: "/images/mall/px-facade-integrated.jpg",
     imageAlt: "PekanbaruXchange shopping mall interior",
   },
 ]
