@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react"
 const properties = [
   {
     id: "fox-hotel",
+    website: "https://www.discoverasr.com/id/fox-hotels/indonesia/fox-hotel-pekanbaru",
     name: "FOX Hotel Pekanbaru",
     type: "HOTEL",
     badgeColor: "bg-[#7A8C3C]",
@@ -18,6 +19,7 @@ const properties = [
   },
   {
     id: "pekanbaruxchange",
+    website: "https://www.hallamohana.co.id/our-project",
     name: "PekanbaruXchange",
     type: "MALL",
     badgeColor: "bg-[#B5B847]",
@@ -111,7 +113,10 @@ function PropertyCard({ property, index }: { property: typeof properties[0]; ind
         </div>
 
         <a
-          href="#"
+          href={property.website}
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label={`View details for ${property.name} (opens in a new tab)`}
           className="mt-1 inline-flex w-fit items-center gap-1.5 font-sans text-sm font-semibold tracking-wide text-[#7A8C3C] transition-colors duration-200 hover:text-[#B5B847]"
         >
           View Details
