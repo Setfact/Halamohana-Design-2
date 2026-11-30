@@ -1,271 +1,134 @@
 "use client"
 
+import "./company-structure.css"
 import { useState, useEffect, useRef } from "react"
 
 /* ─── Tab definitions ─── */
-const TABS = ["Overviews", "Vision & Mission", "Core Values", "Company Structure", "Code of Ethics"] as const
+const TABS = ["Overviews", "Vision & Mission", "Core Values & Leadership Traits", "Company Structure", "Code of Ethics"] as const
 type Tab = (typeof TABS)[number]
 
-/* ─── Icon helpers ─── */
-function CheckIcon() {
+// Corporate information is based on the five published sections at hallamohana.co.id/corporate-info/.
+const heading = "mb-5 font-serif text-3xl font-semibold text-[#2A2E1F]"
+const paragraph = "text-base leading-8 text-[#5A6040]"
+const card = "rounded-sm border border-[#dde0cc] bg-white p-6 md:p-8"
+
+function Overviews() {
   return (
-    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className="shrink-0 mt-0.5">
-      <path d="M20 6 9 17l-5-5" />
-    </svg>
+    <article className="max-w-3xl space-y-5">
+      <h2 className={heading}>Halla Mohana Overview</h2>
+      <p className={paragraph}>PT Halla Mohana develops hotels and shopping centres across Indonesia. Its hospitality services give business travellers, families and city residents convenient places to stay, shop and dine.</p>
+      <p className={paragraph}>Halla Mohana belongs to MahaDasha (PT Mahadana Dasha Utama), which manages a diversified portfolio for the TMT Group. MahaDasha’s professionals help its subsidiaries improve earnings, grow sustainably and find new opportunities while balancing the group’s businesses and increasing value for shareholders.</p>
+      <p className={paragraph}>MahaDasha’s portfolio spans heavy-duty truck dealerships, heavy equipment leasing, tyre services, information technology and property. Its expansion into consumer retail and hospitality includes Halla Mohana’s work to meet the needs of business travellers and urban communities.</p>
+      <p className={paragraph}>With the group’s support, Halla Mohana aims to contribute to Indonesia’s infrastructure by developing new concepts for its properties and combining product innovation with hospitality services.</p>
+    </article>
   )
 }
 
-function StarIcon() {
-  return (
-    <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
-      <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
-    </svg>
-  )
-}
-
-function BuildingIcon() {
-  return (
-    <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
-      <rect width="16" height="20" x="4" y="2" rx="2" ry="2" /><path d="M9 22v-4h6v4" /><path d="M8 6h.01" /><path d="M16 6h.01" /><path d="M12 6h.01" /><path d="M12 10h.01" /><path d="M12 14h.01" /><path d="M16 10h.01" /><path d="M16 14h.01" /><path d="M8 10h.01" /><path d="M8 14h.01" />
-    </svg>
-  )
-}
-
-function LeafIcon() {
-  return (
-    <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10z" /><path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12" />
-    </svg>
-  )
-}
-
-/* ─── Overviews ─── */
-function Overviews({ visible }: { visible: boolean }) {
-  return (
-    <div
-      className="max-w-3xl"
-      style={{
-        opacity: visible ? 1 : 0,
-        transform: visible ? "translateY(0)" : "translateY(16px)",
-        transition: "opacity 0.5s ease, transform 0.5s ease",
-      }}
-    >
-      <p className="font-sans text-xs tracking-[0.35em] uppercase text-[#7A8C3C] mb-3">
-        Who We Are
-      </p>
-      <h2 className="font-serif text-3xl font-semibold leading-snug text-[#2A2E1F] text-balance mb-6 md:text-4xl">
-        PT Halla Mohana Provides Hospitality Services That Offer Enjoyable Stays And Visits
-      </h2>
-      <div className="h-[1.5px] w-12 bg-[#B5B847] mb-8" />
-      <div className="flex flex-col gap-5">
-        <p className="font-sans text-base leading-[1.8] text-[#5A6040]">
-          We provide complete, efficient, and easily accessible facilities for business and lifestyle enjoyment.
-        </p>
-        <p className="font-sans text-base leading-[1.8] text-[#5A6040]">
-          PT Halla Mohana is a hospitality development company under TMT Group, managed by Mahadasha Group.
-        </p>
-        <p className="font-sans text-base leading-[1.8] text-[#5A6040]">
-          It is the main goal for us at PT Halla Mohana to develop facilities which meet the demands of the business traveler and urban lifestyle requirement.
-        </p>
-      </div>
-    </div>
-  )
-}
-
-/* ─── Vision & Mission ─── */
-function VisionMission({ visible }: { visible: boolean }) {
-  return (
-    <div className="grid grid-cols-1 gap-8 md:grid-cols-2">
-      {[
-        {
-          label: "Vision",
-          text: "To be the leading hospitality development company in Southeast Asia, creating spaces that inspire and delight.",
-          delay: "0s",
-        },
-        {
-          label: "Mission",
-          text: "We develop, manage, and operate hospitality assets that serve the modern business traveller and lifestyle-conscious urban dweller.",
-          delay: "0.12s",
-        },
-      ].map(({ label, text, delay }) => (
-        <div
-          key={label}
-          className="rounded-sm border border-[#dde0cc] bg-white p-8"
-          style={{
-            opacity: visible ? 1 : 0,
-            transform: visible ? "translateY(0)" : "translateY(20px)",
-            transition: `opacity 0.55s ease ${delay}, transform 0.55s ease ${delay}`,
-          }}
-        >
-          <div className="mb-4 flex items-center gap-3">
-            <div className="h-8 w-8 rounded-full bg-[#eef0e6] flex items-center justify-center text-[#7A8C3C]">
-              <StarIcon />
-            </div>
-            <span className="font-sans text-xs tracking-[0.3em] uppercase text-[#7A8C3C]">
-              {label}
-            </span>
-          </div>
-          <div className="h-[1.5px] w-8 bg-[#B5B847] mb-5" />
-          <p className="font-serif text-xl font-medium leading-relaxed text-[#2A2E1F]">
-            {text}
-          </p>
-        </div>
-      ))}
-    </div>
-  )
-}
-
-/* ─── Core Values ─── */
-const coreValues = [
-  {
-    icon: <StarIcon />,
-    title: "Hospitality First",
-    desc: "Every space we develop is anchored by genuine care for the guest experience — from lobby to suite.",
-  },
-  {
-    icon: <BuildingIcon />,
-    title: "Design with Purpose",
-    desc: "Architecture crafted to evoke calm confidence — purposeful, refined, and enduring.",
-  },
-  {
-    icon: <LeafIcon />,
-    title: "Sustainable Growth",
-    desc: "We build for the long term, balancing development ambition with environmental and social responsibility.",
-  },
+const missions = [
+  "Create meaningful, challenging jobs for as many Indonesians as possible.",
+  "Grow profitably over the long term and maximise value for shareholders.",
+  "Improve customer satisfaction through solutions that offer additional value.",
+  "Participate actively in local communities as a responsible corporate citizen.",
 ]
 
-function CoreValues({ visible }: { visible: boolean }) {
+function VisionMission() {
   return (
-    <div className="grid grid-cols-1 gap-6 sm:grid-cols-3">
-      {coreValues.map(({ icon, title, desc }, i) => (
-        <div
-          key={title}
-          className="group rounded-sm border border-[#dde0cc] bg-white p-8 transition-shadow duration-300 hover:shadow-md"
-          style={{
-            opacity: visible ? 1 : 0,
-            transform: visible ? "translateY(0)" : "translateY(24px)",
-            transition: `opacity 0.55s ease ${i * 0.1}s, transform 0.55s ease ${i * 0.1}s`,
-          }}
-        >
-          <div className="mb-5 flex h-12 w-12 items-center justify-center rounded-full bg-[#eef0e6] text-[#7A8C3C] transition-colors duration-300 group-hover:bg-[#7A8C3C] group-hover:text-white">
-            {icon}
-          </div>
-          <h3 className="font-serif text-xl font-semibold text-[#2A2E1F] mb-3">{title}</h3>
-          <div className="h-[1.5px] w-8 bg-[#B5B847] mb-4 transition-all duration-300 group-hover:w-14" />
-          <p className="font-sans text-sm leading-[1.8] text-[#5A6040]">{desc}</p>
-        </div>
-      ))}
+    <div className="grid gap-8 md:grid-cols-2">
+      <section className={card}>
+        <h2 className={heading}>Vision</h2>
+        <p className={paragraph}>Create innovative hospitality products and services that generate a positive return for shareholders.</p>
+      </section>
+      <section className={card}>
+        <h2 className={heading}>Mission</h2>
+        <ol className={`list-decimal space-y-3 pl-5 ${paragraph}`}>
+          {missions.map(mission => <li key={mission}>{mission}</li>)}
+        </ol>
+      </section>
     </div>
   )
 }
 
-/* ─── Company Structure ─── */
-function CompanyStructure({ visible }: { visible: boolean }) {
-  const nodes = [
-    { label: "Board of Directors", level: 0 },
-    { label: "PT Mahadana Dasha Utama\n(Parent Company)", level: 1 },
-    { label: "PT Halla Mohana\n(Subsidiary)", level: 2 },
-  ]
-  const depts = ["Operations", "Finance", "Human Resources", "Marketing"]
-
-  return (
-    <div
-      className="flex flex-col items-center gap-0"
-      style={{
-        opacity: visible ? 1 : 0,
-        transform: visible ? "translateY(0)" : "translateY(20px)",
-        transition: "opacity 0.55s ease, transform 0.55s ease",
-      }}
-    >
-      {nodes.map(({ label, level }, i) => (
-        <div key={label} className="flex flex-col items-center">
-          {i > 0 && (
-            <div className="w-[1.5px] h-8 bg-[#dde0cc]" aria-hidden="true" />
-          )}
-          <div
-            className="rounded-sm border px-8 py-4 text-center font-sans text-sm font-medium leading-tight whitespace-pre-line"
-            style={{
-              borderColor: level === 2 ? "#7A8C3C" : "#dde0cc",
-              backgroundColor: level === 2 ? "#f3f5ec" : "#ffffff",
-              color: "#2A2E1F",
-              minWidth: "220px",
-              boxShadow: level === 2 ? "0 0 0 2px #7A8C3C20" : undefined,
-            }}
-          >
-            {label}
-          </div>
-        </div>
-      ))}
-
-      {/* Departments */}
-      <div className="w-[1.5px] h-8 bg-[#dde0cc]" aria-hidden="true" />
-      <div className="flex flex-wrap justify-center gap-3">
-        {depts.map((d, i) => (
-          <div
-            key={d}
-            className="rounded-sm border border-[#dde0cc] bg-white px-5 py-3 font-sans text-sm text-[#5A6040]"
-            style={{
-              opacity: visible ? 1 : 0,
-              transform: visible ? "translateY(0)" : "translateY(12px)",
-              transition: `opacity 0.45s ease ${0.2 + i * 0.07}s, transform 0.45s ease ${0.2 + i * 0.07}s`,
-            }}
-          >
-            {d}
-          </div>
-        ))}
-      </div>
-    </div>
-  )
-}
-
-/* ─── Code of Ethics ─── */
-const ethicsPrinciples = [
-  "Integrity and honesty in all business dealings and communications.",
-  "Respect for all stakeholders — employees, partners, guests, and communities.",
-  "Compliance with applicable laws, regulations, and internal policies.",
-  "Confidentiality of proprietary, financial, and personal information.",
-  "Proactive avoidance of actual or perceived conflicts of interest.",
+const culture = [
+  { title: "Core Values", items: [
+    ["Integrity", "Act honestly and fairly, holding every activity to high moral and ethical standards."],
+    ["Continuous Development", "Keep investing in the development of employees and the company."],
+    ["Excellence", "Aim for the highest standard in the results we deliver."],
+    ["Proactive", "Seek out and adopt better methods to improve the business."],
+    ["Accountability", "Answer to stakeholders for our choices and actions."],
+    ["Teamwork", "Build trust across cultures, respect colleagues and communicate clearly to reach shared goals."],
+  ] },
+  { title: "Leadership Traits", items: [
+    ["Competent", "Exercise sound judgement when making decisions."],
+    ["Visionary", "Set clear goals, build shared ownership of the vision and let company values guide priorities."],
+    ["Inspiring", "Lead with confidence and perseverance, communicate clearly and help others achieve more."],
+    ["Self-Actualizing", "Develop your abilities and seek new challenges."],
+    ["Honest & Humble", "Earn trust through sincerity, modesty, reliability and candour."],
+  ] },
 ]
 
-function CodeOfEthics({ visible }: { visible: boolean }) {
+function CoreValues() {
   return (
-    <div className="max-w-2xl">
-      <h2
-        className="font-serif text-3xl font-semibold text-[#2A2E1F] mb-3 text-balance"
-        style={{
-          opacity: visible ? 1 : 0,
-          transform: visible ? "translateY(0)" : "translateY(14px)",
-          transition: "opacity 0.5s ease, transform 0.5s ease",
-        }}
-      >
-        Code of Business Conduct &amp; Ethics
-      </h2>
-      <div
-        className="h-[1.5px] w-12 bg-[#B5B847] mb-8"
-        style={{
-          opacity: visible ? 1 : 0,
-          transition: "opacity 0.5s ease 0.08s",
-        }}
-      />
-      <ul className="flex flex-col gap-5">
-        {ethicsPrinciples.map((principle, i) => (
-          <li
-            key={i}
-            className="flex items-start gap-4"
-            style={{
-              opacity: visible ? 1 : 0,
-              transform: visible ? "translateX(0)" : "translateX(-16px)",
-              transition: `opacity 0.5s ease ${0.1 + i * 0.08}s, transform 0.5s ease ${0.1 + i * 0.08}s`,
-            }}
-          >
-            <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#eef0e6] text-[#7A8C3C] font-sans text-xs font-semibold">
-              {i + 1}
-            </span>
-            <p className="font-sans text-base leading-[1.8] text-[#5A6040] pt-0.5">{principle}</p>
-          </li>
-        ))}
-      </ul>
+    <div className="space-y-10">
+      {culture.map(({ title, items }) => (
+        <section key={title}>
+          <h2 className={heading}>{title}</h2>
+          <dl className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {items.map(([name, description]) => (
+              <div className={card} key={name}>
+                <dt className="mb-2 font-serif text-xl font-semibold text-[#2A2E1F]">{name}</dt>
+                <dd className={paragraph}>{description}</dd>
+              </div>
+            ))}
+          </dl>
+        </section>
+      ))}
     </div>
+  )
+}
+
+const companies = [
+  { name: "PT Trakindo Utama", logo: "/images/group-logos/trakindo.webp" },
+  { name: "PT Mahadana Dasha Utama", logo: "/images/group-logos/mahadasha.webp" },
+  { name: "PT ABM Investama Tbk.", logo: "/images/group-logos/abm.svg" },
+  { name: "PT Chandra Sakti Utama Leasing", logo: "/images/group-logos/csul.png" },
+  { name: "PT Radana Bhaskara Finance Tbk." },
+  { name: "PT Halla Mohana", logo: "/images/logo/logo.png" },
+  { name: "PT Pastika Nirmala" },
+  { name: "PT Karya Kharisma Mandiri" },
+]
+
+function CompanyStructure() {
+  return (
+    <section>
+      <h2 className={heading}>Company Structure</h2>
+      <p className={paragraph}>Halla Mohana develops hospitality and commercial retail properties within MahaDasha, part of the TMT Group.</p>
+      <details className="group mt-8 border-y border-[#cdd1bd]">
+        <summary className="relative flex cursor-pointer list-none flex-wrap items-center justify-between gap-4 py-6 lg:justify-center">
+          <img className="h-11 w-20 object-contain" src="/images/group-logos/tmt.svg" alt="" />
+          <span><span className="block text-xs uppercase tracking-widest text-[#5A6040]">Parent group</span><strong>PT Tiara Marga Trakindo</strong></span>
+          <span className="text-sm font-medium text-[#596a2a] lg:absolute lg:right-0"><span className="group-open:hidden">View structure ▾</span><span className="hidden group-open:inline">Close structure ▴</span></span>
+        </summary>
+        <ul aria-label="TMT group companies" className="org-chart">
+          {companies.map(({ name, logo }, i) => (
+            <li className={`org-company ${i >= 5 ? "org-lower" : ""} ${name === "PT Halla Mohana" ? "org-focus" : ""}`} key={name}>
+              {logo && <img className="h-9 max-w-full object-contain object-left" src={logo} alt="" loading="lazy" />}
+              <strong>{name}</strong>
+              {name === "PT Halla Mohana" && <span className="text-xs">Hospitality &amp; Commercial Retail Property</span>}
+            </li>
+          ))}
+        </ul>
+      </details>
+    </section>
+  )
+}
+
+function CodeOfEthics() {
+  return (
+    <article className="max-w-3xl space-y-5">
+      <h2 className={heading}>Code of Business Conduct &amp; Ethics</h2>
+      <p className={paragraph}>Halla Mohana commits to fair, impartial and ethical business practices. Its decisions must reflect the company’s values and code of conduct and comply with all applicable laws and regulations.</p>
+      <p className={paragraph}>Integrity guides how employees work with one another, customers, suppliers and communities. Employees must avoid behaviour that could call the company’s honesty, impartiality or reputation into question.</p>
+    </article>
   )
 }
 
@@ -356,11 +219,11 @@ export default function AboutTabs() {
             transition: "opacity 0.25s ease, transform 0.25s ease",
           }}
         >
-          {activeTab === "Overviews" && <Overviews visible={contentVisible} />}
-          {activeTab === "Vision & Mission" && <VisionMission visible={contentVisible} />}
-          {activeTab === "Core Values" && <CoreValues visible={contentVisible} />}
-          {activeTab === "Company Structure" && <CompanyStructure visible={contentVisible} />}
-          {activeTab === "Code of Ethics" && <CodeOfEthics visible={contentVisible} />}
+          {activeTab === "Overviews" && <Overviews />}
+          {activeTab === "Vision & Mission" && <VisionMission />}
+          {activeTab === "Core Values & Leadership Traits" && <CoreValues />}
+          {activeTab === "Company Structure" && <CompanyStructure />}
+          {activeTab === "Code of Ethics" && <CodeOfEthics />}
         </div>
       </div>
     </section>
