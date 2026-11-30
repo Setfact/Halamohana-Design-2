@@ -173,7 +173,7 @@ export default function FooterSection() {
                 src="/images/logo/logo-dark-bg.png"
                 alt=""
                 aria-hidden="true"
-                style={{ height: "220px", width: "auto", opacity: 0.85 }}
+                style={{ height: "140px", width: "auto", opacity: 0.85 }}
                 className="object-contain transition-all duration-500 hover:opacity-100 hover:scale-105"
               />
             </div>

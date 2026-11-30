@@ -51,7 +51,7 @@ export default function Navbar() {
             <img
               src="/images/logo/logo.png"
               alt="Halla Mohana"
-              style={{ height: "100px", width: "auto" }}
+              style={{ height: "56px", width: "auto" }}
               className="object-contain transition-transform duration-300 group-hover:scale-105"
             />
           </a>
