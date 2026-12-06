@@ -1,163 +1,155 @@
 "use client"
 
-import { useState, useEffect } from "react"
+import Link from "next/link"
+import { usePathname, useRouter } from "next/navigation"
+import { ArrowUpRight, Menu, X } from "lucide-react"
+import { useEffect, useRef, useState } from "react"
+import type { MouseEvent } from "react"
+import type { HomeLanguage } from "@/lib/home-copy"
+import styles from "./navbar.module.css"
 
-const navLinks = ["Home", "About", "Properties", "Gallery", "News", "Career"]
+const links = [
+  { href: "/", en: "Home", id: "Beranda" },
+  { href: "/about", en: "About", id: "Tentang" },
+  { href: "/properties", en: "Properties", id: "Properti" },
+  { href: "/gallery", en: "Gallery", id: "Galeri" },
+  { href: "/news", en: "News", id: "Berita" },
+  { href: "/career", en: "Career", id: "Karier" },
+]
 
-const navHrefs: Record<string, string> = {
-  Home: "/",
-  About: "/about",
-  Properties: "/properties",
-  Gallery: "/gallery",
-  News: "/news",
-  Career: "/career",
+const labels = {
+  en: { nav: "Main navigation", contact: "Contact Us", open: "Open menu", close: "Close menu", language: "Language" },
+  id: { nav: "Navigasi utama", contact: "Hubungi Kami", open: "Buka menu", close: "Tutup menu", language: "Bahasa" },
 }
 
-export default function Navbar() {
+export default function Navbar({ homeLanguage }: { homeLanguage?: HomeLanguage }) {
+  const language = homeLanguage ?? "en"
+  const copy = labels[language]
+  const router = useRouter()
+  const pathname = usePathname() || "/"
+  const dialog = useRef<HTMLDialogElement>(null)
+  const menuTrigger = useRef<HTMLButtonElement>(null)
+  const [menuOpen, setMenuOpen] = useState(false)
   const [scrolled, setScrolled] = useState(false)
-  const [mobileOpen, setMobileOpen] = useState(false)
+  const homeUrl = language === "id" ? "/?lang=id" : "/"
+  const theme = homeLanguage ? styles.home : styles.interior
+  const resolveHref = (href: string) =>
+    language === "id" &&
+    (href === "/" ||
+      href === "/about" ||
+      href === "/properties" ||
+      href === "/gallery" ||
+      href === "/news" ||
+      href === "/career" ||
+      href === "/contact")
+      ? `${href}?lang=id`
+      : href
 
   useEffect(() => {
+    if (homeLanguage) return
     const onScroll = () => setScrolled(window.scrollY > 20)
+    onScroll()
     window.addEventListener("scroll", onScroll, { passive: true })
     return () => window.removeEventListener("scroll", onScroll)
-  }, [])
+  }, [homeLanguage])
 
-  // Prevent body scroll when mobile menu is open
   useEffect(() => {
-    document.body.style.overflow = mobileOpen ? "hidden" : ""
-    return () => { document.body.style.overflow = "" }
-  }, [mobileOpen])
+    if (!menuOpen) return
+    const previousOverflow = document.body.style.overflow
+    document.body.style.overflow = "hidden"
+    const desktop = window.matchMedia(homeLanguage ? "(min-width: 64rem)" : "(min-width: 48rem)")
+    const closeOnDesktop = () => { if (desktop.matches) dialog.current?.close() }
+    closeOnDesktop()
+    desktop.addEventListener("change", closeOnDesktop)
+    return () => {
+      document.body.style.overflow = previousOverflow
+      desktop.removeEventListener("change", closeOnDesktop)
+    }
+  }, [menuOpen, homeLanguage])
+
+  function switchLanguage(event: MouseEvent<HTMLAnchorElement>, next: HomeLanguage) {
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) return
+    event.preventDefault()
+    const url = new URL(window.location.href)
+    url.searchParams.set("lang", next)
+    router.push(url.pathname + url.search + url.hash, { scroll: false })
+  }
+
+  const navItems = links.map(link => {
+    const isActive =
+      Boolean(homeLanguage) &&
+      (pathname === link.href ||
+        (link.href !== "/" && pathname.startsWith(`${link.href}/`)))
+    return (
+      <a key={link.href} href={resolveHref(link.href)}
+        aria-current={isActive ? "page" : undefined}
+        onClick={() => dialog.current?.close()}>
+        {link[language]}
+      </a>
+    )
+  })
 
   return (
     <>
-      <header
-        className={`fixed top-0 left-0 right-0 z-50 transition-all duration-300 ease-in-out ${
-          scrolled
-            ? "bg-[#F8F9F4] shadow-[0_2px_20px_rgba(0,0,0,0.08)]"
-            : "bg-transparent"
-        }`}
-      >
-        <nav
-          className="mx-auto flex max-w-7xl items-center justify-between px-6 py-4 md:px-10"
-          aria-label="Main navigation"
-        >
-          {/* Logo */}
-          <a
-            href="/"
-            className="flex items-center gap-3 group"
-            aria-label="Halla Mohana — Home"
-          >
-            <img
-              src="/images/logo/logo.png"
-              alt="Halla Mohana"
-              style={{ height: "100px", width: "auto" }}
-              className="object-contain transition-transform duration-300 group-hover:scale-105"
-            />
+      <header className={`${styles.header} ${theme}`} data-scrolled={scrolled}>
+        <nav aria-label={copy.nav} className={styles.bar}>
+          <a className={styles.brand} href={homeUrl} aria-label={`Halla Mohana — ${links[0][language]}`}>
+            <img src={homeLanguage ? "/images/home-hero/halla-mohana-logo.webp" : "/images/logo/logo.png"} alt="Halla Mohana" width={132} height={125} />
           </a>
-
-          {/* Desktop nav */}
-          <div className="hidden items-center gap-1 md:flex">
-            {navLinks.map((link) => (
-              <a
-                key={link}
-                href={navHrefs[link] ?? `/#${link.toLowerCase()}`}
-                className={`relative px-3 py-2 font-sans text-sm font-medium tracking-wide transition-colors duration-200 after:absolute after:bottom-0 after:left-3 after:right-3 after:h-[1.5px] after:scale-x-0 after:rounded-full after:bg-[#B5B847] after:transition-transform after:duration-200 hover:text-[#B5B847] hover:after:scale-x-100 ${
-                  scrolled ? "text-[#3a3a2e]" : "text-white/90"
-                }`}
-              >
-                {link}
-              </a>
-            ))}
-
-            {/* Contact Us CTA */}
+          <div className={styles.links}>{navItems}</div>
+          <div className={styles.actions}>
+            {homeLanguage && (
+              <div className={styles.languages} role="group" aria-label={copy.language}>
+                {(["id", "en"] as const).map(option => (
+                  <Link key={option} href={`${pathname}?lang=${option}`} scroll={false} prefetch={false}
+                    lang={option} hrefLang={option}
+                    aria-label={option === "id" ? "Bahasa Indonesia" : "English"}
+                    aria-current={language === option ? "true" : undefined}
+                    onClick={event => switchLanguage(event, option)}>
+                    {option.toUpperCase()}
+                  </Link>
+                ))}
+              </div>
+            )}
             <a
-              href="/contact"
-              className="ml-4 rounded-sm bg-[#7A8C3C] px-5 py-2 font-sans text-sm font-medium tracking-wide text-white transition-all duration-200 hover:bg-[#B5B847] hover:shadow-md active:scale-95"
+              href={resolveHref("/contact")}
+              aria-current={homeLanguage && pathname === "/contact" ? "page" : undefined}
+              className={styles.contact}
             >
-              Contact Us
+              {copy.contact}
+              {homeLanguage && <ArrowUpRight size={14} aria-hidden="true" />}
             </a>
+            <button type="button" ref={menuTrigger} className={styles.menuButton} aria-label={copy.open}
+              aria-haspopup="dialog" aria-controls="mobile-menu" aria-expanded={menuOpen}
+              onClick={() => { dialog.current?.showModal(); setMenuOpen(true) }}>
+              <Menu size={23} strokeWidth={1.6} aria-hidden="true" />
+            </button>
           </div>
-
-          {/* Mobile hamburger */}
-          <button
-            className={`flex flex-col items-center justify-center gap-[5px] p-2 md:hidden transition-colors duration-300 ${
-              scrolled ? "text-[#3a3a2e]" : "text-white"
-            }`}
-            aria-label={mobileOpen ? "Close menu" : "Open menu"}
-            aria-expanded={mobileOpen}
-            aria-controls="mobile-menu"
-            onClick={() => setMobileOpen((v) => !v)}
-          >
-            <span
-              className={`block h-[1.5px] w-6 rounded-full bg-current transition-all duration-300 ${
-                mobileOpen ? "translate-y-[6.5px] rotate-45" : ""
-              }`}
-            />
-            <span
-              className={`block h-[1.5px] w-6 rounded-full bg-current transition-all duration-300 ${
-                mobileOpen ? "opacity-0 scale-x-0" : ""
-              }`}
-            />
-            <span
-              className={`block h-[1.5px] w-6 rounded-full bg-current transition-all duration-300 ${
-                mobileOpen ? "-translate-y-[6.5px] -rotate-45" : ""
-              }`}
-            />
-          </button>
         </nav>
       </header>
-
-      {/* Mobile menu overlay */}
-      <div
-        id="mobile-menu"
-        role="dialog"
-        aria-label="Mobile navigation"
-        aria-modal="true"
-        className={`fixed inset-0 z-40 md:hidden transition-opacity duration-300 ${
-          mobileOpen ? "pointer-events-auto opacity-100" : "pointer-events-none opacity-0"
-        }`}
-      >
-        {/* Backdrop */}
-        <div
-          className="absolute inset-0 bg-black/40 backdrop-blur-sm"
-          onClick={() => setMobileOpen(false)}
-          aria-hidden="true"
-        />
-
-        {/* Slide-in panel */}
-        <nav
-          className={`absolute right-0 top-0 bottom-0 flex w-72 flex-col bg-[#F8F9F4] px-8 pt-24 pb-12 shadow-2xl transition-transform duration-300 ease-in-out ${
-            mobileOpen ? "translate-x-0" : "translate-x-full"
-          }`}
-        >
-          <ul className="flex flex-col gap-1">
-            {navLinks.map((link) => (
-              <li key={link}>
-                <a
-                  href={navHrefs[link] ?? `/#${link.toLowerCase()}`}
-                  className="block py-3 font-sans text-base font-medium text-[#3a3a2e] tracking-wide border-b border-[#e8ead8] transition-colors duration-150 hover:text-[#B5B847] hover:pl-2"
-                  onClick={() => setMobileOpen(false)}
-                >
-                  {link}
-                </a>
-              </li>
-            ))}
-          </ul>
-
-          <a
-            href="/contact"
-            className="mt-8 rounded-sm bg-[#7A8C3C] px-6 py-3 text-center font-sans text-sm font-medium tracking-wide text-white transition-all duration-200 hover:bg-[#B5B847]"
-            onClick={() => setMobileOpen(false)}
-          >
-            Contact Us
-          </a>
-
-          <p className="mt-auto font-sans text-xs text-[#9aab5a] tracking-widest uppercase">
-            PT Halla Mohana
-          </p>
-        </nav>
-      </div>
+      <dialog id="mobile-menu" ref={dialog} className={styles.drawer} aria-label={copy.nav}
+        onKeyDown={event => {
+          if (event.key !== "Tab") return
+          const items = event.currentTarget.querySelectorAll<HTMLElement>("button, a[href]")
+          const first = items[0]
+          const last = items[items.length - 1]
+          if (event.shiftKey && document.activeElement === first) {
+            event.preventDefault()
+            last.focus()
+          } else if (!event.shiftKey && document.activeElement === last) {
+            event.preventDefault()
+            first.focus()
+          }
+        }}
+        onClose={() => { setMenuOpen(false); if (menuTrigger.current?.offsetWidth) menuTrigger.current.focus() }}
+        onClick={event => { if (event.target === event.currentTarget) dialog.current?.close() }}>
+        <div className={styles.drawerInner}>
+          <button type="button" className={styles.close} aria-label={copy.close} onClick={() => dialog.current?.close()}>
+            <X size={23} aria-hidden="true" />
+          </button>
+          <nav aria-label={copy.nav}>{navItems}<a href={resolveHref("/contact")} onClick={() => dialog.current?.close()}>{copy.contact}</a></nav>
+        </div>
+      </dialog>
     </>
   )
 }

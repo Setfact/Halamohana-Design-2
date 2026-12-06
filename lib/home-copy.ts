@@ -1,0 +1,38 @@
+export type HomeLanguage = "en" | "id"
+
+export const homeCopy = {
+  en: {
+    title: ["Hospitality and retail", "in Pekanbaru"],
+    intro: "PT Halla Mohana brings FOX Hotel Pekanbaru and Pekanbaru Xchange together at one address on Jalan Riau.",
+    cta: "About Halla Mohana",
+    heroAlt: "Three professionals looking at a tablet in the lobby of FOX Hotel Pekanbaru.",
+    factsTitle: "Company facts",
+    facts: ["Year established", "Rooms at FOX Hotel", "Connected properties"],
+    about: "Our company",
+    profile: "PT Halla Mohana is a member of the MahaDasha Group. We develop hotel and retail facilities for business travellers and for people who come to shop, dine and spend time together in Pekanbaru.",
+    aboutLink: "Company profile",
+    atriumAlt: "The reception desk and colourful geometric wall in the Pekanbaru Xchange atrium.",
+    properties: "Two properties, one address",
+    hotelDescription: "A 225-room hotel with a rooftop pool overlooking Pekanbaru and direct access to the mall.",
+    mallDescription: "A shopping and entertainment centre with restaurants and a cinema, connected directly to the hotel.",
+    hotelAlt: "Rooftop pool at FOX Hotel Pekanbaru with city lights beyond the water.",
+    mallAlt: "The multicoloured facade of Pekanbaru Xchange on Jalan Riau.",
+  },
+  id: {
+    title: ["Perhotelan dan ritel", "di Pekanbaru"],
+    intro: "PT Halla Mohana mengembangkan FOX Hotel Pekanbaru dan Pekanbaru Xchange dalam satu kawasan di Jalan Riau.",
+    cta: "Kenali Halla Mohana",
+    heroAlt: "Tiga profesional melihat tablet bersama di lobi FOX Hotel Pekanbaru.",
+    factsTitle: "Fakta perusahaan",
+    facts: ["Tahun berdiri", "Kamar di FOX Hotel", "Properti terhubung"],
+    about: "Tentang perusahaan",
+    profile: "PT Halla Mohana merupakan anggota Grup MahaDasha. Kami mengembangkan hotel dan pusat perbelanjaan untuk memenuhi kebutuhan perjalanan bisnis serta menjadi tempat warga Pekanbaru berbelanja, bersantap, dan berkumpul.",
+    aboutLink: "Profil perusahaan",
+    atriumAlt: "Meja informasi dan dinding bermotif geometris warna-warni di atrium Pekanbaru Xchange.",
+    properties: "Dua properti, satu alamat",
+    hotelDescription: "Hotel dengan 225 kamar, kolam renang rooftop yang menghadap kota Pekanbaru, dan akses langsung ke mal.",
+    mallDescription: "Pusat belanja dan hiburan dengan pilihan restoran dan bioskop yang terhubung langsung ke hotel.",
+    hotelAlt: "Kolam renang rooftop FOX Hotel Pekanbaru dengan pemandangan lampu kota.",
+    mallAlt: "Fasad warna-warni Pekanbaru Xchange di Jalan Riau.",
+  },
+} as const

@@ -1,27 +1,29 @@
-import Navbar from "@/components/navbar"
-import HeroSection from "@/components/hero-section"
-import StatsSection from "@/components/stats-section"
-import AboutSection from "@/components/about-section"
-import PropertiesSection from "@/components/properties-section"
-import WhyChooseUsSection from "@/components/why-choose-us-section"
-import TestimonialsSection from "@/components/testimonials-section"
-import PartnersSection from "@/components/partners-section"
-import CtaSection from "@/components/cta-section"
-import FooterSection from "@/components/footer-section"
+import type { Metadata } from 'next'
+import Navbar from '@/components/navbar'
+import { HomeV1Shell } from '@/components/home-v1/HomeV1Shell'
+import type { HomeLanguage } from '@/lib/home-copy'
+import { homeV1Data } from '@/lib/home-v1-data'
 
-export default function Page() {
+type HomeProps = { searchParams: Promise<{ lang?: string | string[] }> }
+
+async function homeLanguage({ searchParams }: HomeProps): Promise<HomeLanguage> {
+  return (await searchParams).lang === 'id' ? 'id' : 'en'
+}
+
+export async function generateMetadata(props: HomeProps): Promise<Metadata> {
+  const copy = homeV1Data[await homeLanguage(props)]
+  return {
+    title: copy.metaTitle,
+    description: copy.metaDescription,
+  }
+}
+
+export default async function Page(props: HomeProps) {
+  const language = await homeLanguage(props)
   return (
-    <main>
-      <Navbar />
-      <HeroSection />
-      <StatsSection />
-      <AboutSection />
-      <PropertiesSection />
-      <WhyChooseUsSection />
-      <TestimonialsSection />
-      <PartnersSection />
-      <CtaSection />
-      <FooterSection />
-    </main>
+    <>
+      <Navbar homeLanguage={language} />
+      <HomeV1Shell language={language} />
+    </>
   )
 }

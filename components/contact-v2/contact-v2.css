@@ -1,0 +1,715 @@
+/* ==================== PT HALLA MOHANA CONTACT V2 (2-LOCATION MAP + FORM) ==================== */
+/* Strictly scoped under .hm-contact-v2; inherits shared Home v2 tokens & footer via .hm-home-v1 */
+
+.hm-contact-v2 {
+  background-color: var(--hm-white);
+}
+
+/* ==================== 1. TOP SECTION: 2-LOCATION CARD & INTERACTIVE MAP ==================== */
+.hm-contact-v2 .con-loc-stage {
+  position: relative;
+  isolation: isolate;
+  z-index: 1;
+  margin-top: var(--hm-nav-height);
+  padding-top: clamp(2.15rem, 3.6vw, 3.1rem);
+  padding-bottom: clamp(3.5rem, 5.5vw, 4.75rem);
+  background-color: var(--hm-white);
+}
+
+.hm-contact-v2 .con-loc-top {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1.5rem 2rem;
+  flex-wrap: wrap;
+  padding-bottom: clamp(1.35rem, 2.2vw, 1.75rem);
+  margin-bottom: clamp(1.35rem, 2.2vw, 1.75rem);
+  border-bottom: 1px solid var(--hm-border);
+}
+
+.hm-contact-v2 .con-loc-head {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+  max-width: 44rem;
+  min-width: 0;
+}
+
+.hm-contact-v2 .con-breadcrumb {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-family: var(--hm-font-body);
+  font-size: 0.74rem;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--hm-green-dark);
+}
+
+.hm-contact-v2 .con-breadcrumb a {
+  color: var(--hm-ink-subtle);
+  text-decoration: none;
+  transition: color 0.2s ease;
+}
+
+.hm-contact-v2 .con-breadcrumb a:hover,
+.hm-contact-v2 .con-breadcrumb a:focus-visible {
+  color: var(--hm-green-dark);
+  text-decoration: underline;
+  text-underline-offset: 0.25rem;
+}
+
+.hm-contact-v2 .con-loc-title {
+  margin: 0;
+  font-family: var(--hm-font-display);
+  font-size: clamp(1.9rem, 2.85vw, 2.55rem);
+  line-height: 1.14;
+  font-weight: 400;
+  color: var(--hm-ink-heading);
+  letter-spacing: -0.015em;
+}
+
+.hm-contact-v2 .con-loc-subtitle {
+  margin: 0;
+  max-width: 38rem;
+  font-family: var(--hm-font-body);
+  font-size: 0.92rem;
+  line-height: 1.62;
+  color: var(--hm-ink-muted);
+}
+
+/* Segmented 2-Office Switcher */
+.hm-contact-v2 .con-loc-switcher {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.3rem;
+  border: 1px solid var(--hm-border-strong);
+  border-radius: 6px;
+  background-color: var(--hm-ivory);
+  max-width: 100%;
+}
+
+.hm-contact-v2 .con-loc-tab {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  padding: 0.62rem 1.05rem;
+  border: 0;
+  border-radius: 4px;
+  background-color: transparent;
+  font-family: var(--hm-font-body);
+  font-size: 0.84rem;
+  font-weight: 500;
+  color: var(--hm-ink-muted);
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+.hm-contact-v2 .con-loc-tab:hover {
+  color: var(--hm-ink-heading);
+}
+
+.hm-contact-v2 .con-loc-tab.is-active {
+  background-color: var(--hm-green);
+  color: var(--hm-white);
+}
+
+/* 2-Column Office Card + Interactive Map Grid */
+.hm-contact-v2 .con-loc-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.28fr);
+  gap: clamp(1.5rem, 2.5vw, 2.25rem);
+  align-items: stretch;
+}
+
+/* Left Office Detail Card */
+.hm-contact-v2 .con-office-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.95rem;
+  padding: clamp(1.3rem, 2vw, 1.65rem);
+  border: 1px solid var(--hm-border);
+  border-radius: 8px;
+  background-color: var(--hm-ivory);
+  min-width: 0;
+}
+
+.hm-contact-v2 .con-office-head {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  padding-bottom: 0.25rem;
+}
+
+.hm-contact-v2 .con-office-region {
+  font-family: var(--hm-font-body);
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--hm-coral);
+}
+
+.hm-contact-v2 .con-office-title {
+  margin: 0;
+  font-family: var(--hm-font-display);
+  font-size: clamp(1.3rem, 1.85vw, 1.55rem);
+  line-height: 1.25;
+  font-weight: 400;
+  color: var(--hm-ink-heading);
+}
+
+.hm-contact-v2 .con-office-sub {
+  margin: 0;
+  font-family: var(--hm-font-body);
+  font-size: 0.86rem;
+  color: var(--hm-ink-muted);
+}
+
+/* Nested Crisp Detail Boxes */
+.hm-contact-v2 .con-detail-group {
+  display: flex;
+  flex-direction: column;
+  gap: 0.48rem;
+}
+
+.hm-contact-v2 .con-detail-label-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.hm-contact-v2 .con-detail-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-family: var(--hm-font-body);
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--hm-ink-heading);
+}
+
+.hm-contact-v2 .con-detail-label svg {
+  color: var(--hm-green-dark);
+}
+
+.hm-contact-v2 .con-copy-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.2rem 0.45rem;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  font-family: var(--hm-font-body);
+  font-size: 0.76rem;
+  font-weight: 500;
+  color: var(--hm-green-dark);
+  cursor: pointer;
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+.hm-contact-v2 .con-copy-btn:hover,
+.hm-contact-v2 .con-copy-btn:focus-visible {
+  background-color: rgba(30, 122, 56, 0.08);
+  color: var(--hm-green-dark);
+}
+
+.hm-contact-v2 .con-copy-btn.is-copied {
+  color: var(--hm-green);
+}
+
+.hm-contact-v2 .con-box {
+  background-color: var(--hm-white);
+  border: 1px solid var(--hm-border);
+  border-radius: 6px;
+  padding: 0.85rem 1rem;
+  min-width: 0;
+}
+
+.hm-contact-v2 .con-address-box {
+  margin: 0;
+  font-style: normal;
+  font-family: var(--hm-font-body);
+  font-size: 0.88rem;
+  line-height: 1.58;
+  color: var(--hm-ink-body);
+}
+
+.hm-contact-v2 .con-meta-pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+
+.hm-contact-v2 .con-meta-box {
+  display: flex;
+  flex-direction: column;
+  gap: 0.42rem;
+}
+
+.hm-contact-v2 .con-meta-label {
+  display: block;
+  font-family: var(--hm-font-body);
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--hm-ink-subtle);
+}
+
+.hm-contact-v2 .con-meta-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  min-width: 0;
+}
+
+.hm-contact-v2 .con-meta-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.42rem;
+  font-family: var(--hm-font-body);
+  font-size: 0.82rem;
+  font-weight: 500;
+  line-height: 1.45;
+  color: var(--hm-ink-heading);
+  text-decoration: none;
+  overflow-wrap: anywhere;
+  transition: color 0.2s ease;
+}
+
+.hm-contact-v2 .con-meta-link:hover,
+.hm-contact-v2 .con-meta-link:focus-visible {
+  color: var(--hm-green-dark);
+  text-decoration: underline;
+  text-underline-offset: 0.2rem;
+}
+
+.hm-contact-v2 .con-meta-icon {
+  flex-shrink: 0;
+  color: var(--hm-green-dark);
+}
+
+.hm-contact-v2 .con-meta-prefix {
+  color: var(--hm-ink-subtle);
+  font-weight: 500;
+}
+
+.hm-contact-v2 .con-meta-subline {
+  padding-left: 1.25rem;
+  font-family: var(--hm-font-body);
+  font-size: 0.78rem;
+  line-height: 1.4;
+  color: var(--hm-ink-muted);
+}
+
+.hm-contact-v2 .con-hours-box {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.7rem;
+}
+
+.hm-contact-v2 .con-hours-icon {
+  flex-shrink: 0;
+  margin-top: 0.15rem;
+  color: var(--hm-green-dark);
+}
+
+.hm-contact-v2 .con-hours-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  min-width: 0;
+}
+
+.hm-contact-v2 .con-hours-copy p {
+  margin: 0;
+  font-family: var(--hm-font-body);
+  font-size: 0.84rem;
+  line-height: 1.55;
+  color: var(--hm-ink-body);
+}
+
+.hm-contact-v2 .con-maps-cta {
+  margin-top: auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.55rem;
+  width: 100%;
+  padding: 0.9rem 1.25rem;
+  border-radius: 6px;
+  background-color: var(--hm-green);
+  color: var(--hm-white);
+  font-family: var(--hm-font-body);
+  font-size: 0.88rem;
+  font-weight: 500;
+  text-decoration: none;
+  transition: background-color 0.2s ease;
+}
+
+.hm-contact-v2 .con-maps-cta:hover,
+.hm-contact-v2 .con-maps-cta:focus-visible {
+  background-color: var(--hm-green-dark);
+}
+
+/* Right Interactive Map Frame */
+.hm-contact-v2 .con-map-frame-wrap {
+  position: relative;
+  z-index: 0;
+  width: 100%;
+  min-height: 25.5rem;
+  border: 1px solid var(--hm-border);
+  border-radius: 8px;
+  overflow: hidden;
+  background-color: var(--hm-ivory);
+}
+
+.hm-contact-v2 .con-map-iframe {
+  width: 100%;
+  height: 100%;
+  min-height: 25.5rem;
+  border: 0;
+  display: block;
+}
+
+/* ==================== 2. BOTTOM SECTION: UNDERLINE-INPUT INQUIRY FORM ==================== */
+.hm-contact-v2 .con-form-band {
+  border-top: 1px solid var(--hm-border);
+  padding-top: clamp(4rem, 6.5vw, 5.5rem);
+  padding-bottom: clamp(4.5rem, 7.5vw, 6.5rem);
+  background:
+    radial-gradient(circle at 6% 20%, rgba(217, 45, 82, 0.032) 0%, transparent 32%),
+    radial-gradient(circle at 94% 25%, rgba(30, 122, 56, 0.042) 0%, transparent 36%),
+    var(--hm-white);
+}
+
+.hm-contact-v2 .con-form-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 0.78fr) minmax(0, 1.32fr);
+  gap: clamp(2.75rem, 6vw, 6rem);
+  align-items: start;
+}
+
+.hm-contact-v2 .con-form-intro {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  min-width: 0;
+}
+
+.hm-contact-v2 .con-form-heading {
+  margin: 0;
+  font-family: var(--hm-font-display);
+  font-size: clamp(1.8rem, 2.7vw, 2.4rem);
+  line-height: 1.16;
+  font-weight: 400;
+  color: var(--hm-ink-heading);
+  letter-spacing: -0.012em;
+}
+
+.hm-contact-v2 .con-form-subtitle {
+  margin: 0;
+  font-family: var(--hm-font-body);
+  font-size: 0.94rem;
+  line-height: 1.66;
+  color: var(--hm-ink-muted);
+}
+
+.hm-contact-v2 .con-wbs-link-box {
+  margin-top: 1rem;
+  padding-top: 1.35rem;
+  border-top: 1px solid var(--hm-border);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.45rem;
+  font-family: var(--hm-font-body);
+  font-size: 0.85rem;
+  color: var(--hm-ink-muted);
+}
+
+.hm-contact-v2 .con-wbs-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-weight: 600;
+  color: var(--hm-green-dark);
+  text-decoration: none;
+  transition: color 0.2s ease;
+}
+
+.hm-contact-v2 .con-wbs-link:hover,
+.hm-contact-v2 .con-wbs-link:focus-visible {
+  color: var(--hm-coral);
+  text-decoration: underline;
+  text-underline-offset: 0.25rem;
+}
+
+/* Right Column: Underline-Field Form */
+.hm-contact-v2 .con-form-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 1.75rem;
+  min-width: 0;
+}
+
+.hm-contact-v2 .con-form-lead {
+  margin: 0;
+  font-family: var(--hm-font-body);
+  font-size: 0.94rem;
+  color: var(--hm-ink-muted);
+}
+
+.hm-contact-v2 .con-topics {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.55rem;
+}
+
+.hm-contact-v2 .con-topic-btn {
+  padding: 0.5rem 0.95rem;
+  border: 1px solid var(--hm-border-strong);
+  border-radius: 4px;
+  background-color: var(--hm-white);
+  font-family: var(--hm-font-body);
+  font-size: 0.83rem;
+  font-weight: 500;
+  color: var(--hm-ink-muted);
+  cursor: pointer;
+  transition: border-color 0.2s ease, background-color 0.2s ease, color 0.2s ease;
+}
+
+.hm-contact-v2 .con-topic-btn:hover {
+  border-color: var(--hm-green);
+  color: var(--hm-green-dark);
+}
+
+.hm-contact-v2 .con-topic-btn.is-active {
+  border-color: var(--hm-green);
+  background-color: var(--hm-green);
+  color: var(--hm-white);
+}
+
+.hm-contact-v2 .con-form {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.85rem 2.25rem;
+}
+
+.hm-contact-v2 .con-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  min-width: 0;
+}
+
+.hm-contact-v2 .con-field.is-full {
+  grid-column: 1 / -1;
+}
+
+.hm-contact-v2 .con-field label {
+  font-family: var(--hm-font-body);
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--hm-ink-heading);
+}
+
+.hm-contact-v2 .con-req {
+  color: var(--hm-coral);
+  margin-left: 0.15rem;
+}
+
+.hm-contact-v2 .con-field input,
+.hm-contact-v2 .con-field textarea {
+  width: 100%;
+  padding: 0.55rem 0 0.7rem;
+  border: 0;
+  border-bottom: 1px solid var(--hm-border-strong);
+  border-radius: 0;
+  background-color: transparent;
+  font-family: var(--hm-font-body);
+  font-size: 0.94rem;
+  color: var(--hm-ink-heading);
+  transition: border-color 0.2s ease;
+}
+
+.hm-contact-v2 .con-field textarea {
+  resize: vertical;
+  min-height: 6.25rem;
+  line-height: 1.6;
+}
+
+.hm-contact-v2 .con-field input::placeholder,
+.hm-contact-v2 .con-field textarea::placeholder {
+  color: #96a097;
+}
+
+.hm-contact-v2 .con-field input:focus,
+.hm-contact-v2 .con-field textarea:focus {
+  outline: none;
+  border-bottom-color: var(--hm-green);
+}
+
+.hm-contact-v2 .con-submit-row {
+  grid-column: 1 / -1;
+  padding-top: 0.5rem;
+}
+
+.hm-contact-v2 .con-submit-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.55rem;
+  padding: 0.88rem 1.85rem;
+  border: 0;
+  border-radius: 4px;
+  background-color: var(--hm-green);
+  color: var(--hm-white);
+  font-family: var(--hm-font-body);
+  font-size: 0.92rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 0.2s ease;
+}
+
+.hm-contact-v2 .con-submit-btn:hover,
+.hm-contact-v2 .con-submit-btn:focus-visible {
+  background-color: var(--hm-green-dark);
+}
+
+.hm-contact-v2 .con-success {
+  padding: 2.5rem 2rem;
+  border: 1px solid var(--hm-border);
+  border-left: 3.5px solid var(--hm-green);
+  border-radius: 6px;
+  background-color: var(--hm-ivory);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.9rem;
+}
+
+.hm-contact-v2 .con-success-icon {
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: 50%;
+  background-color: rgba(30, 122, 56, 0.12);
+  color: var(--hm-green);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.hm-contact-v2 .con-success h3 {
+  margin: 0;
+  font-family: var(--hm-font-display);
+  font-size: 1.55rem;
+  font-weight: 400;
+  color: var(--hm-ink-heading);
+}
+
+.hm-contact-v2 .con-success p {
+  margin: 0;
+  max-width: 32rem;
+  font-family: var(--hm-font-body);
+  font-size: 0.93rem;
+  line-height: 1.65;
+  color: var(--hm-ink-muted);
+}
+
+.hm-contact-v2 .con-reset-btn {
+  margin-top: 0.35rem;
+  padding: 0.65rem 1.25rem;
+  border: 1px solid var(--hm-green);
+  border-radius: 4px;
+  background: transparent;
+  font-family: var(--hm-font-body);
+  font-size: 0.86rem;
+  font-weight: 500;
+  color: var(--hm-green-dark);
+  cursor: pointer;
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+.hm-contact-v2 .con-reset-btn:hover {
+  background-color: var(--hm-green);
+  color: var(--hm-white);
+}
+
+/* ==================== RESPONSIVE BREAKPOINTS ==================== */
+@media screen and (max-width: 1024px) {
+  .hm-contact-v2 .con-loc-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1.5rem;
+  }
+
+  .hm-contact-v2 .con-map-frame-wrap,
+  .hm-contact-v2 .con-map-iframe {
+    min-height: 23rem;
+    height: 23rem;
+  }
+
+  .hm-contact-v2 .con-form-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2.5rem;
+  }
+}
+
+@media screen and (max-width: 639px) {
+  .hm-contact-v2 .con-loc-stage {
+    margin-top: 4rem;
+  }
+
+  .hm-contact-v2 .con-loc-switcher {
+    width: 100%;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .hm-contact-v2 .con-loc-tab {
+    gap: 0.35rem;
+    padding: 0.58rem 0.45rem;
+    font-size: 0.76rem;
+    white-space: normal;
+    text-align: center;
+  }
+
+  .hm-contact-v2 .con-loc-tab svg {
+    flex-shrink: 0;
+  }
+
+  .hm-contact-v2 .con-meta-pair {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .hm-contact-v2 .con-map-frame-wrap,
+  .hm-contact-v2 .con-map-iframe {
+    min-height: 19rem;
+    height: 19rem;
+  }
+
+  .hm-contact-v2 .con-form {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1.5rem;
+  }
+
+  .hm-contact-v2 .con-submit-btn {
+    width: 100%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hm-contact-v2 * {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

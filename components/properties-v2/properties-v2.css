@@ -1,0 +1,749 @@
+/* ==================== PT HALLA MOHANA PROPERTIES V2 (MINIMALIST ARCHITECTURAL) ==================== */
+/* Strictly scoped under .hm-properties-v2; inherits shared Home v2 tokens & footer via .hm-home-v1 */
+
+.hm-properties-v2 {
+  background-color: var(--hm-white);
+}
+
+/* ==================== 1. UNOBSTRUCTED PANORAMIC HERO BANNER ==================== */
+.hm-properties-v2 .prop-hero {
+  position: relative;
+  margin-top: var(--hm-nav-height);
+  width: 100%;
+  aspect-ratio: 2106 / 747;
+  max-height: 31.5rem;
+  min-height: 12.5rem;
+  overflow: hidden;
+  background-color: var(--hm-ivory);
+}
+
+.hm-properties-v2 .prop-hero-media {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+
+.hm-properties-v2 .prop-hero-bg {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 50%;
+  display: block;
+}
+
+/* Minimalist Properties Intro Header Band */
+.hm-properties-v2 .prop-intro-band {
+  padding-top: clamp(2.25rem, 3.8vw, 3.25rem);
+  padding-bottom: clamp(2.25rem, 3.8vw, 3.25rem);
+  background:
+    radial-gradient(circle at 5% 20%, rgba(217, 45, 82, 0.032) 0%, transparent 32%),
+    radial-gradient(circle at 95% 25%, rgba(30, 122, 56, 0.042) 0%, transparent 36%),
+    var(--hm-white);
+  border-bottom: 1px solid var(--hm-border);
+}
+
+.hm-properties-v2 .prop-hero-copy {
+  max-width: 44rem;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.75rem;
+}
+
+.hm-properties-v2 .prop-breadcrumb {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-family: var(--hm-font-body);
+  font-size: 0.74rem;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--hm-green-dark);
+}
+
+.hm-properties-v2 .prop-breadcrumb a {
+  color: var(--hm-ink-subtle);
+  text-decoration: none;
+  transition: color 0.2s ease;
+}
+
+.hm-properties-v2 .prop-breadcrumb a:hover,
+.hm-properties-v2 .prop-breadcrumb a:focus-visible {
+  color: var(--hm-green-dark);
+  text-decoration: underline;
+  text-underline-offset: 0.25rem;
+}
+
+.hm-properties-v2 .prop-hero-title {
+  margin: 0;
+  font-family: var(--hm-font-display);
+  color: var(--hm-ink-heading);
+  font-size: clamp(2.1rem, 3.6vw, 3.15rem);
+  line-height: 1.08;
+  font-weight: 400;
+  letter-spacing: -0.02em;
+}
+
+.hm-properties-v2 .prop-hero-subtitle {
+  margin: 0;
+  max-width: 38rem;
+  font-family: var(--hm-font-body);
+  color: var(--hm-ink-muted);
+  font-size: 0.98rem;
+  line-height: 1.65;
+}
+
+/* ==================== 2. FLAGSHIP PROPERTY SHOWCASE BANDS ==================== */
+.hm-properties-v2 .prop-band {
+  position: relative;
+  padding-top: clamp(4.25rem, 7.5vw, 6.75rem);
+  padding-bottom: clamp(4.25rem, 7.5vw, 6.75rem);
+  scroll-margin-top: calc(var(--hm-nav-height) + 1rem);
+  background-color: var(--hm-white);
+}
+
+.hm-properties-v2 .prop-band.is-ivory {
+  background-color: var(--hm-ivory);
+  border-top: 1px solid var(--hm-border);
+  border-bottom: 1px solid var(--hm-border);
+}
+
+/* Minimalist Abodia-style Header Bar */
+.hm-properties-v2 .prop-header-bar {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 2rem;
+  margin-bottom: clamp(1.75rem, 3.2vw, 2.5rem);
+}
+
+.hm-properties-v2 .prop-header-left {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+  max-width: 44rem;
+}
+
+.hm-properties-v2 .prop-category-label {
+  font-family: var(--hm-font-body);
+  font-size: 0.76rem;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--hm-green-dark);
+}
+
+.hm-properties-v2 .prop-category-label.is-coral {
+  color: var(--hm-coral);
+}
+
+.hm-properties-v2 .prop-title-row {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+.hm-properties-v2 .prop-brand-logo {
+  height: 2.35rem;
+  width: auto;
+  object-fit: contain;
+  display: block;
+}
+
+.hm-properties-v2 .prop-title {
+  margin: 0;
+  font-family: var(--hm-font-display);
+  color: var(--hm-ink-heading);
+  font-size: clamp(2.15rem, 4vw, 3.45rem);
+  line-height: 1.06;
+  font-weight: 400;
+  letter-spacing: -0.02em;
+}
+
+.hm-properties-v2 .prop-meta-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.65rem 1.4rem;
+  font-family: var(--hm-font-body);
+  font-size: 0.9rem;
+  color: var(--hm-ink-muted);
+}
+
+.hm-properties-v2 .prop-meta-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.hm-properties-v2 .prop-meta-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  color: var(--hm-ink-body);
+  text-decoration: none;
+  transition: color 0.2s ease;
+}
+
+.hm-properties-v2 .prop-meta-link:hover,
+.hm-properties-v2 .prop-meta-link:focus-visible {
+  color: var(--hm-green-dark);
+  text-decoration: underline;
+  text-underline-offset: 0.2rem;
+}
+
+.hm-properties-v2 .prop-header-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.45rem;
+  flex-shrink: 0;
+}
+
+.hm-properties-v2 .prop-external-cta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.65rem;
+  min-height: 3.1rem;
+  padding: 0.65rem 1.5rem;
+  border-radius: 4px;
+  background-color: var(--hm-green);
+  color: var(--hm-white);
+  font-family: var(--hm-font-body);
+  font-size: 0.9rem;
+  font-weight: 500;
+  text-decoration: none;
+  transition: background-color 0.25s ease, transform 0.25s ease;
+}
+
+.hm-properties-v2 .prop-external-cta:hover,
+.hm-properties-v2 .prop-external-cta:focus-visible {
+  background-color: var(--hm-green-dark);
+  transform: translateY(-1px);
+}
+
+.hm-properties-v2 .prop-external-cta.is-coral {
+  background-color: var(--hm-coral);
+}
+
+.hm-properties-v2 .prop-external-cta.is-coral:hover,
+.hm-properties-v2 .prop-external-cta.is-coral:focus-visible {
+  background-color: var(--hm-coral-dark);
+}
+
+.hm-properties-v2 .prop-external-cta svg {
+  transition: transform 0.25s ease;
+}
+
+.hm-properties-v2 .prop-external-cta:hover svg {
+  transform: translate(2px, -2px);
+}
+
+.hm-properties-v2 .prop-cta-hint {
+  font-size: 0.78rem;
+  color: var(--hm-ink-muted);
+}
+
+/* ==================== 3. ASYMMETRIC 3-PHOTO ARCHITECTURAL MOSAIC ==================== */
+.hm-properties-v2 .prop-mosaic {
+  display: grid;
+  grid-template-columns: 1.66fr 1fr;
+  grid-template-rows: repeat(2, minmax(13.5rem, 17.5rem));
+  gap: 0.75rem;
+}
+
+.hm-properties-v2 .prop-mosaic.is-reversed {
+  grid-template-columns: 1fr 1.66fr;
+}
+
+.hm-properties-v2 .prop-tile {
+  position: relative;
+  padding: 0;
+  border: 0;
+  border-radius: 3px;
+  overflow: hidden;
+  background-color: var(--hm-dark-emerald);
+  cursor: pointer;
+  display: block;
+  width: 100%;
+  height: 100%;
+  text-align: left;
+}
+
+.hm-properties-v2 .prop-tile:focus-visible {
+  outline: 2px solid var(--hm-green);
+  outline-offset: 3px;
+}
+
+.hm-properties-v2 .prop-tile.is-primary {
+  grid-row: span 2;
+}
+
+.hm-properties-v2 .prop-mosaic.is-reversed .prop-tile.is-primary {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+}
+
+.hm-properties-v2 .prop-tile-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  transition: transform 0.78s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.hm-properties-v2 .prop-tile:hover .prop-tile-img {
+  transform: scale(1.038);
+}
+
+.hm-properties-v2 .prop-tile-caption {
+  position: absolute;
+  inset: auto 0 0 0;
+  padding: 1.75rem 1.25rem 0.95rem;
+  background: linear-gradient(180deg, transparent 0%, rgba(10, 12, 11, 0.76) 100%);
+  color: rgba(255, 255, 255, 0.94);
+  font-family: var(--hm-font-body);
+  font-size: 0.8rem;
+  letter-spacing: 0.03em;
+  opacity: 0;
+  transform: translateY(4px);
+  transition: opacity 0.3s ease, transform 0.3s ease;
+  pointer-events: none;
+}
+
+.hm-properties-v2 .prop-tile:hover .prop-tile-caption,
+.hm-properties-v2 .prop-tile:focus-visible .prop-tile-caption {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.hm-properties-v2 .prop-more-pill {
+  position: absolute;
+  right: 1rem;
+  bottom: 1rem;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.55rem 0.95rem;
+  border-radius: 4px;
+  background-color: rgba(255, 255, 255, 0.94);
+  backdrop-filter: blur(8px);
+  color: var(--hm-ink-heading);
+  font-family: var(--hm-font-body);
+  font-size: 0.8rem;
+  font-weight: 600;
+  transition: background-color 0.25s ease, color 0.25s ease;
+  pointer-events: none;
+}
+
+.hm-properties-v2 .prop-tile:hover .prop-more-pill {
+  background-color: var(--hm-ink-heading);
+  color: var(--hm-white);
+}
+
+/* ==================== 4. MINIMALIST PITCH & TABULAR SPEC STRIP ==================== */
+.hm-properties-v2 .prop-details-grid {
+  display: grid;
+  grid-template-columns: 0.95fr 1.35fr;
+  gap: clamp(2rem, 4.5vw, 4.5rem);
+  margin-top: clamp(2rem, 3.8vw, 3rem);
+  padding-top: clamp(1.85rem, 3.2vw, 2.5rem);
+  border-top: 1px solid var(--hm-border);
+  align-items: start;
+}
+
+.hm-properties-v2 .prop-pitch-col {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+.hm-properties-v2 .prop-pitch-text {
+  margin: 0;
+  font-family: var(--hm-font-body);
+  color: var(--hm-ink-body);
+  font-size: 1.02rem;
+  line-height: 1.72;
+}
+
+.hm-properties-v2 .prop-tags-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.hm-properties-v2 .prop-tag {
+  padding: 0.38rem 0.78rem;
+  border-radius: 3px;
+  border: 1px solid var(--hm-border);
+  background-color: var(--hm-white);
+  font-family: var(--hm-font-body);
+  font-size: 0.78rem;
+  font-weight: 500;
+  color: var(--hm-ink-body);
+}
+
+.hm-properties-v2 .prop-band:not(.is-ivory) .prop-tag {
+  background-color: var(--hm-ivory);
+}
+
+.hm-properties-v2 .prop-specs-col {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+}
+
+.hm-properties-v2 .prop-highlights-strip {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  border-bottom: 1px solid var(--hm-border);
+  padding-bottom: 1.5rem;
+}
+
+.hm-properties-v2 .prop-highlight-cell {
+  padding-inline: 1.1rem;
+  border-left: 1px solid var(--hm-border);
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+}
+
+.hm-properties-v2 .prop-highlight-cell:first-child {
+  padding-left: 0;
+  border-left: 0;
+}
+
+.hm-properties-v2 .prop-highlight-val {
+  font-family: var(--hm-font-display);
+  color: var(--hm-ink-heading);
+  font-size: clamp(1.3rem, 2.05vw, 1.85rem);
+  line-height: 1.12;
+  font-weight: 400;
+}
+
+.hm-properties-v2 .prop-highlight-label {
+  font-family: var(--hm-font-body);
+  color: var(--hm-ink-muted);
+  font-size: 0.82rem;
+  line-height: 1.4;
+}
+
+.hm-properties-v2 .prop-inline-redirect {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  align-self: flex-start;
+  font-family: var(--hm-font-body);
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--hm-green-dark);
+  text-decoration: none;
+  transition: color 0.2s ease, gap 0.2s ease;
+}
+
+.hm-properties-v2 .prop-inline-redirect.is-coral {
+  color: var(--hm-coral);
+}
+
+.hm-properties-v2 .prop-inline-redirect:hover,
+.hm-properties-v2 .prop-inline-redirect:focus-visible {
+  gap: 0.65rem;
+  text-decoration: underline;
+  text-underline-offset: 0.25rem;
+}
+
+/* ==================== 5. COMPACT PARTNERSHIP & LEASING CTA BAND ==================== */
+.hm-properties-v2 .prop-cta-section {
+  background-color: var(--hm-white);
+  padding-top: clamp(3.5rem, 6vw, 5.25rem);
+  padding-bottom: clamp(4rem, 6.5vw, 5.75rem);
+}
+
+.hm-properties-v2 .prop-cta-card {
+  background: linear-gradient(125deg, var(--hm-dark-emerald) 0%, #174423 68%, #1d5d2f 100%);
+  color: var(--hm-white);
+  border-radius: 4px;
+  padding: clamp(2.25rem, 4.5vw, 3.75rem);
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 2.5rem;
+}
+
+.hm-properties-v2 .prop-cta-copy {
+  max-width: 38rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+}
+
+.hm-properties-v2 .prop-cta-title {
+  margin: 0;
+  font-family: var(--hm-font-display);
+  color: var(--hm-white);
+  font-size: clamp(1.85rem, 3.1vw, 2.75rem);
+  line-height: 1.14;
+  font-weight: 400;
+}
+
+.hm-properties-v2 .prop-cta-sub {
+  margin: 0;
+  font-family: var(--hm-font-body);
+  color: rgba(255, 255, 255, 0.82);
+  font-size: 0.98rem;
+  line-height: 1.65;
+}
+
+.hm-properties-v2 .prop-cta-addr {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  margin-top: 0.25rem;
+  font-size: 0.84rem;
+  color: rgba(255, 255, 255, 0.72);
+}
+
+.hm-properties-v2 .prop-cta-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.9rem;
+  flex-shrink: 0;
+}
+
+/* ==================== 6. CLEAN GALLERY LIGHTBOX DIALOG ==================== */
+.hm-prop-lightbox {
+  width: min(74rem, 94vw);
+  max-width: none;
+  max-height: 92vh;
+  margin: auto;
+  padding: 0;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 4px;
+  background-color: #101712;
+  color: #ffffff;
+  overflow: hidden;
+}
+
+.hm-prop-lightbox::backdrop {
+  background-color: rgba(8, 12, 9, 0.88);
+  backdrop-filter: blur(6px);
+}
+
+.hm-prop-lightbox-inner {
+  display: flex;
+  flex-direction: column;
+  max-height: 92vh;
+}
+
+.hm-prop-lightbox-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1rem 1.35rem;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.hm-prop-lightbox-title {
+  margin: 0;
+  font-family: var(--font-display), 'Marcellus', Georgia, serif;
+  font-size: 1.25rem;
+  font-weight: 400;
+  color: #ffffff;
+}
+
+.hm-prop-lightbox-controls {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.hm-prop-lightbox-visit {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.48rem 0.95rem;
+  border-radius: 4px;
+  background-color: #1e7a38;
+  color: #ffffff;
+  font-family: var(--font-sans), 'Inter', sans-serif;
+  font-size: 0.8rem;
+  font-weight: 500;
+  text-decoration: none;
+  transition: background-color 0.2s ease;
+}
+
+.hm-prop-lightbox-visit:hover {
+  background-color: #145627;
+}
+
+.hm-prop-lightbox-close {
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: 4px;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  background: transparent;
+  color: #ffffff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background-color 0.2s ease;
+}
+
+.hm-prop-lightbox-close:hover {
+  background-color: rgba(255, 255, 255, 0.12);
+}
+
+.hm-prop-lightbox-stage {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background-color: #0b100c;
+  min-height: 22rem;
+  max-height: 68vh;
+  overflow: hidden;
+}
+
+.hm-prop-lightbox-img {
+  width: 100%;
+  max-height: 68vh;
+  object-fit: contain;
+  display: block;
+}
+
+.hm-prop-lightbox-nav {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: 4px;
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  background-color: rgba(16, 23, 18, 0.72);
+  color: #ffffff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background-color 0.2s ease;
+}
+
+.hm-prop-lightbox-nav:hover {
+  background-color: rgba(30, 122, 56, 0.9);
+}
+
+.hm-prop-lightbox-nav.is-prev {
+  left: 1rem;
+}
+
+.hm-prop-lightbox-nav.is-next {
+  right: 1rem;
+}
+
+.hm-prop-lightbox-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.9rem 1.35rem;
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
+  font-family: var(--font-sans), 'Inter', sans-serif;
+  font-size: 0.85rem;
+  color: rgba(255, 255, 255, 0.82);
+}
+
+.hm-prop-lightbox-dots {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.hm-prop-lightbox-dot {
+  width: 1.5rem;
+  height: 3px;
+  border: 0;
+  padding: 0;
+  border-radius: 1px;
+  background-color: rgba(255, 255, 255, 0.24);
+  cursor: pointer;
+  transition: background-color 0.2s ease;
+}
+
+.hm-prop-lightbox-dot.is-active {
+  background-color: #9bb537;
+}
+
+/* ==================== RESPONSIVE BREAKPOINTS ==================== */
+@media screen and (max-width: 991px) {
+  .hm-properties-v2 .prop-header-bar,
+  .hm-properties-v2 .prop-cta-card {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .hm-properties-v2 .prop-header-actions {
+    align-items: flex-start;
+  }
+
+  .hm-properties-v2 .prop-mosaic,
+  .hm-properties-v2 .prop-mosaic.is-reversed {
+    grid-template-columns: 1fr 1fr;
+    grid-template-rows: 22rem 14rem;
+  }
+
+  .hm-properties-v2 .prop-tile.is-primary,
+  .hm-properties-v2 .prop-mosaic.is-reversed .prop-tile.is-primary {
+    grid-column: 1 / -1;
+    grid-row: 1;
+  }
+
+  .hm-properties-v2 .prop-details-grid {
+    grid-template-columns: 1fr;
+    gap: 2rem;
+  }
+
+  .hm-properties-v2 .prop-highlights-strip {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    row-gap: 1.25rem;
+  }
+
+  .hm-properties-v2 .prop-highlight-cell:nth-child(odd) {
+    padding-left: 0;
+    border-left: 0;
+  }
+}
+
+@media screen and (max-width: 767px) {
+  .hm-properties-v2 .prop-hero {
+    margin-top: 4rem;
+    min-height: 12.5rem;
+  }
+
+  .hm-properties-v2 .prop-mosaic,
+  .hm-properties-v2 .prop-mosaic.is-reversed {
+    grid-template-columns: 1fr;
+    grid-template-rows: 16rem 12.5rem 12.5rem;
+  }
+
+  .hm-properties-v2 .prop-external-cta {
+    width: 100%;
+  }
+
+  .hm-prop-lightbox-visit {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hm-properties-v2 *,
+  .hm-prop-lightbox * {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

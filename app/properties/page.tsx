@@ -1,22 +1,29 @@
-import type { Metadata } from "next"
-import Navbar from "@/components/navbar"
-import PropertiesHero from "@/components/properties/properties-hero"
-import PropertiesContent from "@/components/properties/properties-content"
-import FooterSection from "@/components/footer-section"
+import type { Metadata } from 'next'
+import Navbar from '@/components/navbar'
+import { PropertiesV2Shell } from '@/components/properties-v2/PropertiesV2Shell'
+import type { HomeLanguage } from '@/lib/home-copy'
+import { propertiesV2Data } from '@/lib/properties-v2-data'
 
-export const metadata: Metadata = {
-  title: "Our Project — PT Halla Mohana",
-  description:
-    "Explore PT Halla Mohana's flagship developments: FOX Hotel Pekanbaru and PekanbaruXchange — building the best facilities in strategic locations.",
+type PropertiesProps = { searchParams: Promise<{ lang?: string | string[] }> }
+
+async function resolveLanguage({ searchParams }: PropertiesProps): Promise<HomeLanguage> {
+  return (await searchParams).lang === 'id' ? 'id' : 'en'
 }
 
-export default function PropertiesPage() {
+export async function generateMetadata(props: PropertiesProps): Promise<Metadata> {
+  const copy = propertiesV2Data[await resolveLanguage(props)]
+  return {
+    title: copy.metaTitle,
+    description: copy.metaDescription,
+  }
+}
+
+export default async function PropertiesPage(props: PropertiesProps) {
+  const language = await resolveLanguage(props)
   return (
-    <main>
-      <Navbar />
-      <PropertiesHero />
-      <PropertiesContent />
-      <FooterSection />
-    </main>
+    <>
+      <Navbar homeLanguage={language} />
+      <PropertiesV2Shell language={language} />
+    </>
   )
 }
