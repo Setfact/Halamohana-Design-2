@@ -143,38 +143,39 @@ export function HomeV1Shell({ language }: HomeV1ShellProps) {
         }
 
         gsap.fromTo(
-          '.about-gallery > :nth-child(1)',
-          { clipPath: 'inset(100% 0% 0% 0%)' },
-          {
-            clipPath: 'inset(0% 0% 0% 0%)',
-            duration: 1.25,
-            ease: 'power4.inOut',
-            clearProps: 'clipPath',
-            scrollTrigger: { trigger: '.about-gallery > :nth-child(1)', start: 'top 88%', once: true },
-          }
-        )
-        gsap.fromTo(
-          '.about-gallery > :nth-child(3)',
-          { clipPath: 'inset(100% 0% 0% 0%)' },
-          {
-            clipPath: 'inset(0% 0% 0% 0%)',
-            duration: 1.25,
-            delay: 0.12,
-            ease: 'power4.inOut',
-            clearProps: 'clipPath',
-            scrollTrigger: { trigger: '.about-gallery > :nth-child(3)', start: 'top 88%', once: true },
-          }
-        )
-        gsap.fromTo(
           '.about-award-card',
           { clipPath: 'inset(100% 0% 0% 0%)' },
           {
             clipPath: 'inset(0% 0% 0% 0%)',
             duration: 1.15,
-            delay: 0.06,
             ease: 'power4.inOut',
             clearProps: 'clipPath',
-            scrollTrigger: { trigger: '.about-award-card', start: 'top 88%', once: true },
+            scrollTrigger: { trigger: '.about-bento', start: 'top 86%', once: true },
+          }
+        )
+        gsap.fromTo(
+          '.about-bento-media',
+          { clipPath: 'inset(100% 0% 0% 0%)' },
+          {
+            clipPath: 'inset(0% 0% 0% 0%)',
+            duration: 1.2,
+            delay: 0.08,
+            ease: 'power4.inOut',
+            clearProps: 'clipPath',
+            scrollTrigger: { trigger: '.about-bento', start: 'top 86%', once: true },
+          }
+        )
+        gsap.fromTo(
+          '.about-stat-card',
+          { y: 20, opacity: 0 },
+          {
+            y: 0,
+            opacity: 1,
+            duration: 0.72,
+            stagger: 0.08,
+            ease: 'power3.out',
+            clearProps: 'transform,opacity',
+            scrollTrigger: { trigger: '.about-stats', start: 'top 88%', once: true },
           }
         )
 

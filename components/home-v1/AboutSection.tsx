@@ -18,62 +18,50 @@ export function AboutSection({ data }: AboutSectionProps) {
                   <div className="section-eyebrow-text">{data.eyebrow}</div>
                 </div>
                 <h2 className="about-title">{data.title}</h2>
+                <div className="about-header-cta">
+                  <PrimaryButton label={data.ctaLabel} href={data.ctaHref} variant="green" />
+                </div>
               </div>
             </div>
 
-            <div className="about-content">
-              <div className="about-gallery">
-                <div className="about-image-wrapper">
+            <div className="about-bento">
+              {/* Left Tall Deep HM Green Corporate Heritage Pillar */}
+              <div className="about-award-card">
+                <div className="about-heritage-top">
                   <img
-                    src={NEW_ASSETS.mallReception}
+                    src={NEW_ASSETS.logoDarkBg}
                     loading="lazy"
-                    width={960}
-                    height={720}
-                    alt={data.leftAlt}
-                    className="about-image"
+                    width={210}
+                    height={198}
+                    alt="PT Halla Mohana"
+                    className="about-heritage-logo"
                   />
-                </div>
-
-                <div className="about-award-card">
-                  <div className="about-heritage-top">
-                    <img
-                      src={NEW_ASSETS.logoColor}
-                      loading="lazy"
-                      width={210}
-                      height={198}
-                      alt="PT Halla Mohana"
-                      className="about-heritage-logo"
-                    />
-                    <div className="about-heritage-tags">
-                      {data.heritageTags.map((tag) => (
-                        <span key={tag} className="about-heritage-tag">
-                          {tag}
-                        </span>
-                      ))}
-                    </div>
-                  </div>
-
-                  <div className="about-award-content">
-                    <div className="about-award-title">{data.heritageBadgeTitle}</div>
-                    <p className="about-award-text">{data.heritageText}</p>
+                  <div className="about-heritage-tags">
+                    {data.heritageTags.map((tag) => (
+                      <span key={tag} className="about-heritage-tag">
+                        {tag}
+                      </span>
+                    ))}
                   </div>
                 </div>
 
-                <div className="about-image-wrapper">
-                  <img
-                    src={NEW_ASSETS.hotelLobby}
-                    loading="lazy"
-                    width={960}
-                    height={720}
-                    alt={data.rightAlt}
-                    className="about-image"
-                  />
+                <div className="about-award-content">
+                  <div className="about-award-title">{data.heritageBadgeTitle}</div>
+                  <p className="about-award-text">{data.heritageText}</p>
                 </div>
               </div>
 
-              <div className="about-bottom">
-                <div className="about-button-block">
-                  <PrimaryButton label={data.ctaLabel} href={data.ctaHref} variant="green" />
+              {/* Right Column: Wide Architectural Photo + 3 Equal Pure-White Stat Cards */}
+              <div className="about-bento-right">
+                <div className="about-bento-media">
+                  <img
+                    src={NEW_ASSETS.hotelLobby}
+                    loading="lazy"
+                    width={1536}
+                    height={1024}
+                    alt={data.rightAlt}
+                    className="about-image"
+                  />
                 </div>
 
                 <div className="about-stats">
