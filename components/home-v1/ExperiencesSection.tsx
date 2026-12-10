@@ -85,7 +85,11 @@ export function ExperiencesSection({ data }: ExperiencesSectionProps) {
                   }}
                 >
                   {data.slides.map((slide, idx) => (
-                    <div key={slide.title} className="services-slide" aria-hidden={idx !== activeIndex}>
+                    <div
+                      key={slide.title}
+                      className={`services-slide${idx === activeIndex ? ' is-current' : ''}`}
+                      aria-hidden={idx !== activeIndex}
+                    >
                       <div className="services-image-wrapper is-slide">
                         <img
                           src={slide.image}
@@ -95,18 +99,16 @@ export function ExperiencesSection({ data }: ExperiencesSectionProps) {
                           alt={slide.alt}
                           className="services-image"
                         />
-                        <div className="services-image-overlay" />
-                        <div className="services-frosted-card">
-                          <div className="services-frosted-top">
-                            <div className="services-frosted-tag">{slide.tag}</div>
-                            <h3 className="services-frosted-title">{slide.title}</h3>
-                            <p className="services-frosted-text">{slide.text}</p>
-                          </div>
-                          <Link href={slide.href} className="services-frosted-link">
-                            <span>{slide.ctaLabel}</span>
-                            <span aria-hidden="true">→</span>
-                          </Link>
-                        </div>
+                      </div>
+
+                      <div className="services-slide-caption">
+                        <div className="services-slide-tag">{slide.tag}</div>
+                        <h3 className="services-slide-title">{slide.title}</h3>
+                        <p className="services-slide-text">{slide.text}</p>
+                        <Link href={slide.href} className="services-slide-link">
+                          <span>{slide.ctaLabel}</span>
+                          <span aria-hidden="true">→</span>
+                        </Link>
                       </div>
                     </div>
                   ))}

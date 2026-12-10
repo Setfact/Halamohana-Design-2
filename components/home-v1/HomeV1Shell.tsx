@@ -1,20 +1,16 @@
 'use client'
 
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useEffect, useRef } from 'react'
 import gsap from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import Lenis from 'lenis'
 import type { HomeLanguage } from '@/lib/home-copy'
 import { homeV1Data } from '@/lib/home-v1-data'
 import { AboutSection } from './AboutSection'
-import { ApproachSection } from './ApproachSection'
 import { ExperiencesSection } from './ExperiencesSection'
-import { FaqSection } from './FaqSection'
 import { FooterV1Section } from './FooterV1Section'
-import { GovernanceCareerSection } from './GovernanceCareerSection'
+import { CareerSplitSection, WbsBannerSection } from './GovernanceCareerSection'
 import { HeroSection } from './HeroSection'
-import { InquirySection } from './InquirySection'
-import { LookbookDialog } from './LookbookDialog'
 import { NewsSection } from './NewsSection'
 import { Preloader } from './Preloader'
 import { ProjectsSection } from './ProjectsSection'
@@ -27,21 +23,8 @@ interface HomeV1ShellProps {
 }
 
 export function HomeV1Shell({ language }: HomeV1ShellProps) {
-  const [lookbookOpen, setLookbookOpen] = useState(false)
-  const lenisRef = useRef<Lenis | null>(null)
   const pageRef = useRef<HTMLDivElement>(null)
   const content = homeV1Data[language]
-
-  const handleModalScrollLock = useCallback((locked: boolean) => {
-    const lenis = lenisRef.current
-    if (!lenis) return
-    if (locked) lenis.stop()
-    else lenis.start()
-  }, [])
-
-  useEffect(() => {
-    handleModalScrollLock(lookbookOpen)
-  }, [lookbookOpen, handleModalScrollLock])
 
   useEffect(() => {
     const raf = window.requestAnimationFrame(() => {
@@ -65,7 +48,6 @@ export function HomeV1Shell({ language }: HomeV1ShellProps) {
         wheelMultiplier: 1,
         infinite: false,
       })
-      lenisRef.current = lenis
       document.documentElement.classList.add('lenis')
 
       tickerFn = (time: number) => {
@@ -79,17 +61,11 @@ export function HomeV1Shell({ language }: HomeV1ShellProps) {
     const ctx = gsap.context(() => {
       const mm = gsap.matchMedia()
 
-      // 1. Continuous responsive marquees (Abodia choreography)
+      // 1. Hero continuous wordmark marquee
       mm.add('(min-width: 992px) and (prefers-reduced-motion: no-preference)', () => {
         gsap.to('[data-marquee="70"] > [data-marquee-track]', {
           xPercent: -25,
           duration: 24,
-          ease: 'none',
-          repeat: -1,
-        })
-        gsap.to('[data-marquee="45"] > [data-marquee-track]', {
-          xPercent: -33.333,
-          duration: 28,
           ease: 'none',
           repeat: -1,
         })
@@ -102,12 +78,6 @@ export function HomeV1Shell({ language }: HomeV1ShellProps) {
           ease: 'none',
           repeat: -1,
         })
-        gsap.to('[data-marquee="45"] > [data-marquee-track]', {
-          xPercent: -33.333,
-          duration: 23,
-          ease: 'none',
-          repeat: -1,
-        })
       })
 
       mm.add('(max-width: 767px) and (prefers-reduced-motion: no-preference)', () => {
@@ -117,57 +87,13 @@ export function HomeV1Shell({ language }: HomeV1ShellProps) {
           ease: 'none',
           repeat: -1,
         })
-        gsap.to('[data-marquee="45"] > [data-marquee-track]', {
-          xPercent: -33.333,
-          duration: 20,
-          ease: 'none',
-          repeat: -1,
-        })
       })
 
-      // 2. Real-data counters, architectural clip-path reveals & sticky Lookbook expansion
+      // 2. Calm editorial entrance reveals
       mm.add('(prefers-reduced-motion: no-preference)', () => {
-        const counters = gsap.utils.toArray<HTMLElement>('[data-counter-number]')
-        if (counters.length) {
-          gsap.from(counters, {
-            textContent: 0,
-            snap: { textContent: 1 },
-            duration: 1.65,
-            ease: 'power3.out',
-            scrollTrigger: {
-              trigger: counters[0],
-              start: 'top 88%',
-              once: true,
-            },
-          })
-        }
-
         gsap.fromTo(
-          '.about-award-card',
-          { clipPath: 'inset(100% 0% 0% 0%)' },
-          {
-            clipPath: 'inset(0% 0% 0% 0%)',
-            duration: 1.15,
-            ease: 'power4.inOut',
-            clearProps: 'clipPath',
-            scrollTrigger: { trigger: '.about-bento', start: 'top 86%', once: true },
-          }
-        )
-        gsap.fromTo(
-          '.about-bento-media',
-          { clipPath: 'inset(100% 0% 0% 0%)' },
-          {
-            clipPath: 'inset(0% 0% 0% 0%)',
-            duration: 1.2,
-            delay: 0.08,
-            ease: 'power4.inOut',
-            clearProps: 'clipPath',
-            scrollTrigger: { trigger: '.about-bento', start: 'top 86%', once: true },
-          }
-        )
-        gsap.fromTo(
-          '.about-stat-card',
-          { y: 20, opacity: 0 },
+          '.about-minimal > *',
+          { y: 18, opacity: 0 },
           {
             y: 0,
             opacity: 1,
@@ -175,7 +101,7 @@ export function HomeV1Shell({ language }: HomeV1ShellProps) {
             stagger: 0.08,
             ease: 'power3.out',
             clearProps: 'transform,opacity',
-            scrollTrigger: { trigger: '.about-stats', start: 'top 88%', once: true },
+            scrollTrigger: { trigger: '.about-minimal', start: 'top 84%', once: true },
           }
         )
 
@@ -197,22 +123,10 @@ export function HomeV1Shell({ language }: HomeV1ShellProps) {
           { clipPath: 'inset(100% 0% 0% 0%)' },
           {
             clipPath: 'inset(0% 0% 0% 0%)',
-            duration: 1.2,
-            ease: 'power4.inOut',
-            clearProps: 'clipPath',
-            scrollTrigger: { trigger: '.career-media-wrap', start: 'top 86%', once: true },
-          }
-        )
-
-        gsap.fromTo(
-          '.faq-visit-card',
-          { clipPath: 'inset(100% 0% 0% 0%)' },
-          {
-            clipPath: 'inset(0% 0% 0% 0%)',
             duration: 1.15,
             ease: 'power4.inOut',
             clearProps: 'clipPath',
-            scrollTrigger: { trigger: '.faq-visit-card', start: 'top 88%', once: true },
+            scrollTrigger: { trigger: '.career-media-wrap', start: 'top 86%', once: true },
           }
         )
 
@@ -221,39 +135,13 @@ export function HomeV1Shell({ language }: HomeV1ShellProps) {
           { clipPath: 'inset(100% 0% 0% 0%)' },
           {
             clipPath: 'inset(0% 0% 0% 0%)',
-            duration: 1.15,
+            duration: 1.1,
             stagger: 0.12,
             ease: 'power4.inOut',
             clearProps: 'clipPath',
             scrollTrigger: { trigger: '.section_blog .blog-card', start: 'top 88%', once: true },
           }
         )
-
-        // Sticky Architectural Lookbook scroll expansion (zero video)
-        const lookbookTl = gsap.timeline({
-          scrollTrigger: {
-            trigger: '[data-showreel-reveal]',
-            start: 'top top',
-            end: 'bottom bottom',
-            scrub: 0.5,
-          },
-        })
-        lookbookTl
-          .to('.projects-reveal-block', { width: '100%', height: '100%', borderRadius: 0, ease: 'none', duration: 1 }, 0)
-          .fromTo(
-            '[data-showreel-word="left"]',
-            { xPercent: 0, opacity: 1 },
-            { xPercent: -140, opacity: 0, ease: 'power1.in', duration: 0.7 },
-            0
-          )
-          .fromTo(
-            '[data-showreel-word="right"]',
-            { xPercent: 0, opacity: 1 },
-            { xPercent: 140, opacity: 0, ease: 'power1.in', duration: 0.7 },
-            0
-          )
-          .fromTo('.projects-video-play', { scale: 1 }, { scale: 1.38, ease: 'none', duration: 1 }, 0)
-          .fromTo('.projects-reveal-image', { yPercent: -5 }, { yPercent: 5, ease: 'none', duration: 1 }, 0)
       })
 
       // 3. Desktop pinned sequences (992px+): Hero frame shrink & Flagship 3-layer clip-path wipe
@@ -386,16 +274,13 @@ export function HomeV1Shell({ language }: HomeV1ShellProps) {
           <HeroSection data={content.hero} />
           <AboutSection data={content.about} />
           <ExperiencesSection data={content.experiences} />
-          <ProjectsSection data={content.projects} onOpenLookbook={() => setLookbookOpen(true)} />
-          <ApproachSection data={content.approach} />
-          <GovernanceCareerSection data={content.governanceCareer} />
+          <ProjectsSection data={content.projects} />
+          <CareerSplitSection data={content.governanceCareer} />
           <NewsSection data={content.news} />
-          <FaqSection data={content.faq} />
-          <InquirySection data={content.inquiry} />
+          <WbsBannerSection data={content.governanceCareer} />
         </main>
         <FooterV1Section data={content.footer} />
       </div>
-      <LookbookDialog open={lookbookOpen} onClose={() => setLookbookOpen(false)} data={content.projects} />
     </>
   )
 }

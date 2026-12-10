@@ -1,53 +1,15 @@
 'use client'
 
-import { NEW_ASSETS, type HomeV1Content } from '@/lib/home-v1-data'
-import { GalleryViewfinderIcon } from './Icons'
+import type { HomeV1Content } from '@/lib/home-v1-data'
 import { PrimaryButton } from './PrimaryButton'
 
 interface ProjectsSectionProps {
   data: HomeV1Content['projects']
-  onOpenLookbook: () => void
 }
 
-export function ProjectsSection({ data, onOpenLookbook }: ProjectsSectionProps) {
+export function ProjectsSection({ data }: ProjectsSectionProps) {
   return (
     <section id="properties" className="section_projects">
-      <div className="projects-reveal" data-showreel-reveal="">
-        <div className="projects-reveal-sticky">
-          <div className="projects-reveal-words">
-            <div className="projects-video-word" data-showreel-word="left">
-              {data.lookbookLeftWord}
-            </div>
-            <div className="projects-video-word" data-showreel-word="right">
-              {data.lookbookRightWord}
-            </div>
-          </div>
-
-          <div className="projects-reveal-block">
-            <button
-              type="button"
-              aria-label={data.lookbookOpenLabel}
-              className="projects-reveal-link"
-              onClick={onOpenLookbook}
-            >
-              <img
-                src={NEW_ASSETS.hotelOverview}
-                loading="lazy"
-                width={1920}
-                height={1280}
-                alt={data.lookbookCoverAlt}
-                className="projects-reveal-image"
-              />
-              <div className="projects-video-play">
-                <div className="projects-video-play-icon">
-                  <GalleryViewfinderIcon />
-                </div>
-              </div>
-            </button>
-          </div>
-        </div>
-      </div>
-
       <div className="projects-feature-block">
         <div className="container-main">
           <div className="projects-header">

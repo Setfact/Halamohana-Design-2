@@ -20,7 +20,7 @@ export function FooterV1Section({ data }: FooterV1SectionProps) {
     <footer className="section_footer">
       <div className="container-main">
         <div className="footer-brand-strip">
-          <Link href="/" aria-label="PT Halla Mohana">
+          <Link href="/" aria-label="PT Halla Mohana" className="footer-logo-link">
             <img
               src={NEW_ASSETS.logoColor}
               loading="lazy"
@@ -30,6 +30,7 @@ export function FooterV1Section({ data }: FooterV1SectionProps) {
               className="footer-logo"
             />
           </Link>
+          <p className="footer-member-note">{data.memberBadge}</p>
         </div>
 
         <div className="footer-main">
