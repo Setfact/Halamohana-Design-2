@@ -2,7 +2,6 @@
 
 import { useState } from 'react'
 import {
-  Sliders,
   Plus,
   Play,
   Image as ImageIcon,
@@ -12,30 +11,54 @@ import {
   EyeOff,
   Trash2,
   Edit2,
-  ExternalLink,
 } from 'lucide-react'
-import { useCMSState, initialBanners } from '@/lib/cms-store'
+import {
+  useCMSState,
+  initialBanners,
+  appendActivityLog,
+  useModulePermission,
+} from '@/lib/cms-store'
 import type { BannerItem } from '@/lib/cms-types'
 import ModalDialog from '@/components/admin/modal-dialog'
+import ConfirmDialog from '@/components/admin/confirm-dialog'
+import MediaPickerField from '@/components/admin/media-picker-field'
+import { useToast } from '@/components/admin/toast-context'
+import { NoViewAccessState, ReadOnlyNotice } from '@/components/admin/permission-banner'
 
 export default function BannerManagementPage() {
+  const perm = useModulePermission('Banners')
+  const { showToast } = useToast()
+
   const [banners, setBanners] = useCMSState<BannerItem[]>('banners', initialBanners)
   const [selectedIds, setSelectedIds] = useState<string[]>([])
   const [modalOpen, setModalOpen] = useState(false)
   const [editingBanner, setEditingBanner] = useState<BannerItem | null>(null)
+  const [deletingTarget, setDeletingTarget] = useState<'bulk' | BannerItem | null>(null)
 
-  const [formData, setFormData] = useState<Partial<BannerItem>>({
+  const [formData, setFormData] = useState<{
+    title: string
+    subtitle: string
+    mediaType: 'image' | 'video'
+    mediaUrl: string
+    targetUrl: string
+    ctaText: string
+    order: number
+    visibility: boolean
+  }>({
     title: '',
     subtitle: '',
-    mediaType: 'video',
-    mediaUrl: '',
+    mediaType: 'image',
+    mediaUrl: '/images/hotel/overview-facade-landscape.jpg',
     targetUrl: '/properties',
-    ctaText: 'Explore Properties',
+    ctaText: 'View Properties',
     order: 1,
     visibility: true,
   })
 
-  // Select / Deselect
+  if (!perm.canView) {
+    return <NoViewAccessState moduleName="Banners" />
+  }
+
   const toggleSelect = (id: string) => {
     setSelectedIds((prev) =>
       prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]
@@ -43,61 +66,64 @@ export default function BannerManagementPage() {
   }
 
   const selectAll = () => {
-    if (selectedIds.length === banners.length) {
+    setSelectedIds(selectedIds.length === banners.length ? [] : banners.map((b) => b.id))
+  }
+
+  const handleBulkVisibility = (visible: boolean) => {
+    if (selectedIds.length === 0 || !perm.canToggleVisibility) return
+    const now = new Date().toISOString().slice(0, 10)
+    setBanners(
+      banners.map((b) =>
+        selectedIds.includes(b.id) ? { ...b, visibility: visible, updated: now } : b
+      )
+    )
+    appendActivityLog({
+      action: visible ? 'Bulk Published Banners' : 'Bulk Hidden Banners',
+      module: 'Banners',
+      details: `Updated ${selectedIds.length} banner slides.`,
+    })
+    showToast(`${selectedIds.length} banner slides ${visible ? 'published' : 'hidden'}.`, 'info')
+    setSelectedIds([])
+  }
+
+  const confirmDelete = () => {
+    if (!deletingTarget) return
+    if (deletingTarget === 'bulk') {
+      const count = selectedIds.length
+      setBanners(banners.filter((b) => !selectedIds.includes(b.id)))
+      appendActivityLog({
+        action: 'Bulk Deleted Banners',
+        module: 'Banners',
+        status: 'warning',
+        details: `Deleted ${count} selected banners.`,
+      })
+      showToast(`Deleted ${count} selected banners.`, 'info')
       setSelectedIds([])
     } else {
-      setSelectedIds(banners.map((b) => b.id))
+      setBanners(banners.filter((b) => b.id !== deletingTarget.id))
+      appendActivityLog({
+        action: 'Deleted Banner Slide',
+        module: 'Banners',
+        status: 'warning',
+        details: deletingTarget.title,
+      })
+      showToast(`Deleted "${deletingTarget.title}".`, 'info')
     }
+    setDeletingTarget(null)
   }
 
-  // Combined Actions (visibility_action_combined_action)
-  const handleBulkPublish = () => {
-    if (selectedIds.length === 0) return
-    setBanners(
-      banners.map((b) =>
-        selectedIds.includes(b.id)
-          ? { ...b, visibility: true, updated: new Date().toISOString().slice(0, 10) }
-          : b
-      )
-    )
-    setSelectedIds([])
-  }
-
-  const handleBulkHide = () => {
-    if (selectedIds.length === 0) return
-    setBanners(
-      banners.map((b) =>
-        selectedIds.includes(b.id)
-          ? { ...b, visibility: false, updated: new Date().toISOString().slice(0, 10) }
-          : b
-      )
-    )
-    setSelectedIds([])
-  }
-
-  const handleBulkDelete = () => {
-    if (selectedIds.length === 0) return
-    if (window.confirm(`Delete ${selectedIds.length} selected banners?`)) {
-      setBanners(banners.filter((b) => !selectedIds.includes(b.id)))
-      setSelectedIds([])
-    }
-  }
-
-  // Single visibility toggle
   const toggleSingleVisibility = (id: string) => {
+    if (!perm.canToggleVisibility) return
+    const now = new Date().toISOString().slice(0, 10)
     setBanners(
-      banners.map((b) =>
-        b.id === id
-          ? { ...b, visibility: !b.visibility, updated: new Date().toISOString().slice(0, 10) }
-          : b
-      )
+      banners.map((b) => (b.id === id ? { ...b, visibility: !b.visibility, updated: now } : b))
     )
+    showToast('Banner visibility updated.', 'info')
   }
 
-  // Handle Save (Create/Edit)
   const handleSaveBanner = (e: React.FormEvent) => {
     e.preventDefault()
-    if (!formData.title || !formData.mediaUrl) return
+    if (!formData.title.trim() || !formData.mediaUrl.trim()) return
 
     const now = new Date().toISOString().slice(0, 10)
 
@@ -108,134 +134,147 @@ export default function BannerManagementPage() {
             ? {
                 ...b,
                 ...formData,
+                title: formData.title.trim(),
                 updated: now,
-              } as BannerItem
+              }
             : b
         )
       )
+      appendActivityLog({
+        action: 'Updated Banner Slide',
+        module: 'Banners',
+        details: formData.title,
+      })
+      showToast('Banner slide updated.')
     } else {
       const newBanner: BannerItem = {
         id: `bnr-${Date.now()}`,
-        title: formData.title!,
-        subtitle: formData.subtitle || '',
-        mediaType: formData.mediaType || 'video',
-        mediaUrl: formData.mediaUrl!,
-        targetUrl: formData.targetUrl || '/properties',
-        ctaText: formData.ctaText || 'Explore Properties',
+        title: formData.title.trim(),
+        subtitle: formData.subtitle.trim(),
+        mediaType: formData.mediaType,
+        mediaUrl: formData.mediaUrl.trim(),
+        targetUrl: formData.targetUrl.trim() || '/properties',
+        ctaText: formData.ctaText.trim() || 'View Properties',
         order: formData.order || banners.length + 1,
-        visibility: true,
+        visibility: formData.visibility,
         createdTime: now,
         updated: now,
       }
       setBanners([...banners, newBanner])
+      appendActivityLog({
+        action: 'Added Banner Slide',
+        module: 'Banners',
+        details: newBanner.title,
+      })
+      showToast('New banner slide created!')
     }
 
     setModalOpen(false)
     setEditingBanner(null)
   }
 
-  const handleDeleteSingle = (id: string) => {
-    if (window.confirm('Delete this banner slide?')) {
-      setBanners(banners.filter((b) => b.id !== id))
-    }
-  }
-
   return (
     <div className="space-y-6">
+      <ReadOnlyNotice perm={perm} />
+
       {/* Header */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h2 className="font-serif text-2xl font-bold text-[#2A2E1F]">Banner Management</h2>
-          <p className="text-xs text-[#6b6b55] mt-1">
-            Configure homepage hero video slides, carousel banners, call-to-actions, and batch visibility.
+          <h2 className="font-serif text-2xl font-bold text-[#141c16]">Banner Management</h2>
+          <p className="mt-1 text-xs text-[#68736a]">
+            Atur banner hero, visual showcase, tautan CTA, dan kontrol publikasi massal.
           </p>
         </div>
 
+        {perm.canCreate && (
+          <button
+            type="button"
+            onClick={() => {
+              setEditingBanner(null)
+              setFormData({
+                title: '',
+                subtitle: '',
+                mediaType: 'image',
+                mediaUrl: '/images/hotel/overview-facade-landscape.jpg',
+                targetUrl: '/properties',
+                ctaText: 'View Properties',
+                order: banners.length + 1,
+                visibility: true,
+              })
+              setModalOpen(true)
+            }}
+            className="flex h-9 items-center gap-1.5 rounded bg-[#1e7a38] px-4 text-xs font-semibold text-white hover:bg-[#145627] transition-colors"
+          >
+            <Plus size={14} />
+            <span>Add Banner Slide</span>
+          </button>
+        )}
+      </div>
+
+      {/* Combined Bulk Action Bar */}
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded border border-[#dce4da] bg-white p-3 shadow-xs">
         <button
-          onClick={() => {
-            setEditingBanner(null)
-            setFormData({
-              title: '',
-              subtitle: '',
-              mediaType: 'video',
-              mediaUrl: '',
-              targetUrl: '/properties',
-              ctaText: 'Explore Properties',
-              order: banners.length + 1,
-              visibility: true,
-            })
-            setModalOpen(true)
-          }}
-          className="flex h-9 items-center gap-1.5 rounded-sm bg-[#7A8C3C] px-4 text-xs font-semibold text-white hover:bg-[#B5B847] hover:text-[#181914] transition-all"
+          type="button"
+          onClick={selectAll}
+          className="flex items-center gap-1.5 text-xs font-semibold text-[#434d45] hover:text-[#145627]"
         >
-          <Plus size={14} />
-          <span>Add Banner Slide</span>
+          {selectedIds.length === banners.length && banners.length > 0 ? (
+            <CheckSquare size={16} className="text-[#1e7a38]" />
+          ) : (
+            <Square size={16} className="text-[#68736a]" />
+          )}
+          <span>Select All ({selectedIds.length} selected)</span>
         </button>
-      </div>
 
-      {/* Combined Action Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-sm border border-[#dde0cc] bg-white p-3 shadow-xs">
-        <div className="flex items-center gap-3">
-          <button
-            onClick={selectAll}
-            className="flex items-center gap-1.5 text-xs font-semibold text-[#555d3a] hover:text-[#2A2E1F]"
-          >
-            {selectedIds.length === banners.length && banners.length > 0 ? (
-              <CheckSquare size={16} className="text-[#7A8C3C]" />
-            ) : (
-              <Square size={16} className="text-[#8f9479]" />
-            )}
-            <span>Select All ({selectedIds.length} selected)</span>
-          </button>
-        </div>
-
-        {/* Combined action buttons */}
-        <div className="flex items-center gap-2">
-          <span className="text-[11px] uppercase tracking-wider text-[#8f9479] font-bold mr-1">
-            Combined Actions:
-          </span>
-          <button
-            onClick={handleBulkPublish}
-            disabled={selectedIds.length === 0}
-            className="flex h-8 items-center gap-1 rounded-sm border border-emerald-300 bg-emerald-50 px-3 text-xs font-semibold text-emerald-800 hover:bg-emerald-100 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
-          >
-            <Eye size={13} />
-            <span>Publish Selected</span>
-          </button>
-
-          <button
-            onClick={handleBulkHide}
-            disabled={selectedIds.length === 0}
-            className="flex h-8 items-center gap-1 rounded-sm border border-amber-300 bg-amber-50 px-3 text-xs font-semibold text-amber-800 hover:bg-amber-100 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
-          >
-            <EyeOff size={13} />
-            <span>Hide Selected</span>
-          </button>
-
-          <button
-            onClick={handleBulkDelete}
-            disabled={selectedIds.length === 0}
-            className="flex h-8 items-center gap-1 rounded-sm border border-rose-300 bg-rose-50 px-3 text-xs font-semibold text-rose-800 hover:bg-rose-100 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
-          >
-            <Trash2 size={13} />
-            <span>Delete Selected</span>
-          </button>
+        <div className="flex flex-wrap items-center gap-2">
+          {perm.canToggleVisibility && (
+            <>
+              <button
+                type="button"
+                onClick={() => handleBulkVisibility(true)}
+                disabled={selectedIds.length === 0}
+                className="flex h-8 items-center gap-1 rounded border border-[#b9dec3] bg-[#e8f4eb] px-3 text-xs font-semibold text-[#145627] hover:bg-[#d7ecd9] disabled:cursor-not-allowed disabled:opacity-40"
+              >
+                <Eye size={13} />
+                <span>Publish</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => handleBulkVisibility(false)}
+                disabled={selectedIds.length === 0}
+                className="flex h-8 items-center gap-1 rounded border border-amber-300 bg-amber-50 px-3 text-xs font-semibold text-amber-800 hover:bg-amber-100 disabled:cursor-not-allowed disabled:opacity-40"
+              >
+                <EyeOff size={13} />
+                <span>Hide</span>
+              </button>
+            </>
+          )}
+          {perm.canDelete && (
+            <button
+              type="button"
+              onClick={() => setDeletingTarget('bulk')}
+              disabled={selectedIds.length === 0}
+              className="flex h-8 items-center gap-1 rounded border border-[#f4c7d0] bg-[#fdf1f3] px-3 text-xs font-semibold text-[#b01e3f] hover:bg-[#fae2e7] disabled:cursor-not-allowed disabled:opacity-40"
+            >
+              <Trash2 size={13} />
+              <span>Delete Selected</span>
+            </button>
+          )}
         </div>
       </div>
 
-      {/* Banners Grid / Table List */}
+      {/* Banners Grid */}
       <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
         {banners.map((b) => (
           <div
             key={b.id}
-            className={`flex flex-col rounded-sm border bg-white overflow-hidden shadow-xs transition-all ${
+            className={`flex flex-col overflow-hidden rounded border bg-white shadow-xs transition-all ${
               selectedIds.includes(b.id)
-                ? 'border-[#7A8C3C] ring-2 ring-[#7A8C3C]/20'
-                : 'border-[#dde0cc] hover:border-[#7A8C3C]'
+                ? 'border-[#1e7a38] ring-2 ring-[#1e7a38]/20'
+                : 'border-[#dce4da] hover:border-[#1e7a38]'
             }`}
           >
-            {/* Slide media preview */}
-            <div className="relative aspect-video bg-[#141510] overflow-hidden">
+            <div className="relative aspect-video overflow-hidden bg-[#132217]">
               {b.mediaType === 'video' ? (
                 <video
                   src={b.mediaUrl}
@@ -243,63 +282,58 @@ export default function BannerManagementPage() {
                   loop
                   playsInline
                   autoPlay
-                  className="h-full w-full object-cover opacity-80"
+                  className="h-full w-full object-cover opacity-85"
                 />
               ) : (
-                <img
-                  src={b.mediaUrl}
-                  alt={b.title}
-                  className="h-full w-full object-cover"
-                />
+                <img src={b.mediaUrl} alt={b.title} className="h-full w-full object-cover" />
               )}
 
-              {/* Selection Checkbox */}
               <button
+                type="button"
                 onClick={() => toggleSelect(b.id)}
-                className="absolute top-2.5 left-2.5 flex h-6 w-6 items-center justify-center rounded bg-black/60 text-white hover:bg-black/80"
+                className="absolute left-2.5 top-2.5 flex h-6 w-6 items-center justify-center rounded bg-black/60 text-white hover:bg-black/80"
+                aria-label={`Select ${b.title}`}
               >
                 {selectedIds.includes(b.id) ? (
-                  <CheckSquare size={16} className="text-[#B5B847]" />
+                  <CheckSquare size={15} className="text-[#9be0ad]" />
                 ) : (
-                  <Square size={16} className="text-white/80" />
+                  <Square size={15} className="text-white/80" />
                 )}
               </button>
 
-              {/* Media Type Badge */}
-              <span className="absolute top-2.5 right-2.5 flex items-center gap-1 rounded bg-black/60 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-white">
+              <span className="absolute right-2.5 top-2.5 flex items-center gap-1 rounded bg-black/65 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-white">
                 {b.mediaType === 'video' ? <Play size={10} /> : <ImageIcon size={10} />}
                 <span>{b.mediaType}</span>
               </span>
 
-              {/* Order number */}
-              <span className="absolute bottom-2.5 left-2.5 rounded bg-[#7A8C3C] px-2 py-0.5 text-[10px] font-bold text-white">
+              <span className="absolute bottom-2.5 left-2.5 rounded bg-[#1e7a38] px-2 py-0.5 text-[10px] font-bold text-white">
                 Order #{b.order}
               </span>
             </div>
 
-            {/* Content Details */}
-            <div className="p-4 flex-1 flex flex-col justify-between space-y-3">
+            <div className="flex flex-1 flex-col justify-between space-y-3 p-4">
               <div>
-                <h3 className="font-serif text-lg font-bold text-[#2A2E1F]">{b.title}</h3>
-                <p className="text-xs text-[#5A6040] line-clamp-2 mt-1 leading-relaxed">
+                <h3 className="font-serif text-lg font-bold text-[#141c16]">{b.title}</h3>
+                <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-[#434d45]">
                   {b.subtitle}
                 </p>
-                <div className="mt-3 flex items-center gap-2 text-xs text-[#7A8C3C]">
-                  <span className="font-semibold">CTA:</span>
-                  <span className="rounded bg-[#eef0e6] px-2 py-0.5 text-[11px] text-[#2A2E1F]">
+                <div className="mt-3 flex items-center gap-2 text-xs">
+                  <span className="font-semibold text-[#1e7a38]">CTA:</span>
+                  <span className="rounded bg-[#f1f5ef] px-2 py-0.5 text-[11px] text-[#141c16]">
                     {b.ctaText} &rarr; {b.targetUrl}
                   </span>
                 </div>
               </div>
 
-              {/* Actions & Visibility Combined */}
-              <div className="border-t border-[#f0f2e8] pt-3 flex items-center justify-between">
+              <div className="flex items-center justify-between border-t border-[#eef2ec] pt-3">
                 <button
+                  type="button"
+                  disabled={!perm.canToggleVisibility}
                   onClick={() => toggleSingleVisibility(b.id)}
-                  className={`flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-semibold transition-all ${
+                  className={`flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-semibold transition-all disabled:opacity-60 ${
                     b.visibility
-                      ? 'bg-[#7A8C3C]/15 text-[#596827]'
-                      : 'bg-gray-100 text-gray-500'
+                      ? 'bg-[#e8f4eb] text-[#145627]'
+                      : 'bg-[#fdf1f3] text-[#b01e3f]'
                   }`}
                 >
                   {b.visibility ? <Eye size={12} /> : <EyeOff size={12} />}
@@ -307,24 +341,30 @@ export default function BannerManagementPage() {
                 </button>
 
                 <div className="flex items-center gap-1">
-                  <button
-                    onClick={() => {
-                      setEditingBanner(b)
-                      setFormData({ ...b })
-                      setModalOpen(true)
-                    }}
-                    className="rounded p-1.5 text-[#555d3a] hover:bg-[#eef0e6]"
-                    title="Edit Banner"
-                  >
-                    <Edit2 size={14} />
-                  </button>
-                  <button
-                    onClick={() => handleDeleteSingle(b.id)}
-                    className="rounded p-1.5 text-rose-600 hover:bg-rose-50"
-                    title="Delete Banner"
-                  >
-                    <Trash2 size={14} />
-                  </button>
+                  {perm.canEdit && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setEditingBanner(b)
+                        setFormData({ ...b })
+                        setModalOpen(true)
+                      }}
+                      className="rounded p-1.5 text-[#434d45] hover:bg-[#e8f4eb] hover:text-[#145627]"
+                      title="Edit Banner"
+                    >
+                      <Edit2 size={14} />
+                    </button>
+                  )}
+                  {perm.canDelete && (
+                    <button
+                      type="button"
+                      onClick={() => setDeletingTarget(b)}
+                      className="rounded p-1.5 text-[#d92d52] hover:bg-[#fdf1f3]"
+                      title="Delete Banner"
+                    >
+                      <Trash2 size={14} />
+                    </button>
+                  )}
                 </div>
               </div>
             </div>
@@ -332,126 +372,149 @@ export default function BannerManagementPage() {
         ))}
       </div>
 
-      {/* CRUD Banner Modal */}
+      {/* CRUD Modal */}
       <ModalDialog
         isOpen={modalOpen}
         onClose={() => setModalOpen(false)}
-        title={editingBanner ? 'Edit Banner Slide' : 'Add Hero Banner Slide'}
-        subtitle="Configure video/image source, labels, and target links."
+        title={editingBanner ? 'Edit Banner Slide' : 'Add Banner Slide'}
+        subtitle="Pilih foto dari Media Library atau unggah gambar baru."
       >
         <form onSubmit={handleSaveBanner} className="space-y-4">
           <div>
-            <label className="block text-xs font-bold uppercase tracking-wider text-[#3a3a2e] mb-1">
-              Banner Headline / Location Label
+            <label className="mb-1 block text-xs font-bold uppercase tracking-wider text-[#26332a]">
+              Banner Headline <span className="text-[#d92d52]">*</span>
             </label>
             <input
               type="text"
               required
               value={formData.title}
               onChange={(e) => setFormData({ ...formData, title: e.target.value })}
-              className="h-9 w-full rounded-sm border border-[#dde0cc] bg-[#F8F9F4] px-3 text-xs text-[#2A2E1F] focus:border-[#7A8C3C] focus:bg-white focus:outline-none"
-              placeholder="e.g. Kuala Lumpur, Jakarta, Bali..."
+              className="h-9 w-full rounded border border-[#cdd8c9] bg-[#f7f9f5] px-3 text-xs text-[#141c16] focus:border-[#1e7a38] focus:bg-white focus:outline-none"
             />
           </div>
 
           <div>
-            <label className="block text-xs font-bold uppercase tracking-wider text-[#3a3a2e] mb-1">
+            <label className="mb-1 block text-xs font-bold uppercase tracking-wider text-[#26332a]">
               Subtitle / Description
             </label>
             <textarea
               rows={2}
               value={formData.subtitle}
               onChange={(e) => setFormData({ ...formData, subtitle: e.target.value })}
-              className="w-full rounded-sm border border-[#dde0cc] bg-[#F8F9F4] p-3 text-xs text-[#2A2E1F] focus:border-[#7A8C3C] focus:bg-white focus:outline-none"
-              placeholder="e.g. Building premium spaces for business travelers..."
+              className="w-full rounded border border-[#cdd8c9] bg-[#f7f9f5] p-3 text-xs text-[#141c16] focus:border-[#1e7a38] focus:bg-white focus:outline-none"
             />
           </div>
 
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div>
-              <label className="block text-xs font-bold uppercase tracking-wider text-[#3a3a2e] mb-1">
+              <label className="mb-1 block text-xs font-bold uppercase tracking-wider text-[#26332a]">
                 Media Type
               </label>
               <select
                 value={formData.mediaType}
-                onChange={(e) => setFormData({ ...formData, mediaType: e.target.value as 'image' | 'video' })}
-                className="h-9 w-full rounded-sm border border-[#dde0cc] bg-[#F8F9F4] px-3 text-xs text-[#2A2E1F] focus:border-[#7A8C3C] focus:outline-none"
+                onChange={(e) =>
+                  setFormData({ ...formData, mediaType: e.target.value as 'image' | 'video' })
+                }
+                className="h-9 w-full rounded border border-[#cdd8c9] bg-[#f7f9f5] px-3 text-xs text-[#141c16] focus:border-[#1e7a38] focus:outline-none"
               >
-                <option value="video">MP4 Video</option>
                 <option value="image">Still Image</option>
+                <option value="video">MP4 Video</option>
               </select>
             </div>
 
             <div>
-              <label className="block text-xs font-bold uppercase tracking-wider text-[#3a3a2e] mb-1">
-                Display Order Sequence
+              <label className="mb-1 block text-xs font-bold uppercase tracking-wider text-[#26332a]">
+                Display Order
               </label>
               <input
                 type="number"
+                min={1}
                 value={formData.order}
                 onChange={(e) => setFormData({ ...formData, order: Number(e.target.value) })}
-                className="h-9 w-full rounded-sm border border-[#dde0cc] bg-[#F8F9F4] px-3 text-xs text-[#2A2E1F] focus:border-[#7A8C3C] focus:outline-none"
+                className="h-9 w-full rounded border border-[#cdd8c9] bg-[#f7f9f5] px-3 text-xs text-[#141c16] focus:border-[#1e7a38] focus:outline-none"
               />
             </div>
           </div>
 
-          <div>
-            <label className="block text-xs font-bold uppercase tracking-wider text-[#3a3a2e] mb-1">
-              Media Stream URL (Video or Image)
-            </label>
-            <input
-              type="url"
-              required
+          {formData.mediaType === 'image' ? (
+            <MediaPickerField
+              label="Banner Image"
               value={formData.mediaUrl}
-              onChange={(e) => setFormData({ ...formData, mediaUrl: e.target.value })}
-              className="h-9 w-full rounded-sm border border-[#dde0cc] bg-[#F8F9F4] px-3 text-xs text-[#2A2E1F] focus:border-[#7A8C3C] focus:bg-white focus:outline-none"
-              placeholder="https://..."
+              onChange={(url) => setFormData({ ...formData, mediaUrl: url })}
+              required
             />
-          </div>
-
-          <div className="grid grid-cols-2 gap-4">
+          ) : (
             <div>
-              <label className="block text-xs font-bold uppercase tracking-wider text-[#3a3a2e] mb-1">
+              <label className="mb-1 block text-xs font-bold uppercase tracking-wider text-[#26332a]">
+                Video URL / Path <span className="text-[#d92d52]">*</span>
+              </label>
+              <input
+                type="text"
+                required
+                value={formData.mediaUrl}
+                onChange={(e) => setFormData({ ...formData, mediaUrl: e.target.value })}
+                className="h-9 w-full rounded border border-[#cdd8c9] bg-[#f7f9f5] px-3 text-xs text-[#141c16] focus:border-[#1e7a38] focus:bg-white focus:outline-none"
+                placeholder="/videos/... atau https://..."
+              />
+            </div>
+          )}
+
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <div>
+              <label className="mb-1 block text-xs font-bold uppercase tracking-wider text-[#26332a]">
                 CTA Button Text
               </label>
               <input
                 type="text"
                 value={formData.ctaText}
                 onChange={(e) => setFormData({ ...formData, ctaText: e.target.value })}
-                className="h-9 w-full rounded-sm border border-[#dde0cc] bg-[#F8F9F4] px-3 text-xs text-[#2A2E1F] focus:border-[#7A8C3C] focus:outline-none"
+                className="h-9 w-full rounded border border-[#cdd8c9] bg-[#f7f9f5] px-3 text-xs text-[#141c16] focus:border-[#1e7a38] focus:outline-none"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-bold uppercase tracking-wider text-[#3a3a2e] mb-1">
+              <label className="mb-1 block text-xs font-bold uppercase tracking-wider text-[#26332a]">
                 Target Navigation URL
               </label>
               <input
                 type="text"
                 value={formData.targetUrl}
                 onChange={(e) => setFormData({ ...formData, targetUrl: e.target.value })}
-                className="h-9 w-full rounded-sm border border-[#dde0cc] bg-[#F8F9F4] px-3 text-xs text-[#2A2E1F] focus:border-[#7A8C3C] focus:outline-none font-mono"
+                className="h-9 w-full rounded border border-[#cdd8c9] bg-[#f7f9f5] px-3 font-mono text-xs text-[#141c16] focus:border-[#1e7a38] focus:outline-none"
               />
             </div>
           </div>
 
-          <div className="border-t border-[#dde0cc] pt-4 flex justify-end gap-2">
+          <div className="flex justify-end gap-2 border-t border-[#e5ebe3] pt-4">
             <button
               type="button"
               onClick={() => setModalOpen(false)}
-              className="rounded-sm border border-[#dde0cc] px-4 py-2 text-xs font-semibold text-[#6b6b55] hover:bg-[#eef0e6]"
+              className="rounded border border-[#cdd8c9] px-4 py-2 text-xs font-semibold text-[#434d45] hover:bg-[#f1f5ef]"
             >
               Cancel
             </button>
             <button
               type="submit"
-              className="rounded-sm bg-[#7A8C3C] px-5 py-2 text-xs font-semibold text-white hover:bg-[#B5B847] hover:text-[#181914]"
+              className="rounded bg-[#1e7a38] px-5 py-2 text-xs font-semibold text-white hover:bg-[#145627]"
             >
               Save Banner Slide
             </button>
           </div>
         </form>
       </ModalDialog>
+
+      <ConfirmDialog
+        isOpen={Boolean(deletingTarget)}
+        title={deletingTarget === 'bulk' ? 'Delete Selected Banners?' : 'Delete Banner Slide?'}
+        message={
+          deletingTarget === 'bulk'
+            ? `Delete ${selectedIds.length} selected banner slides permanently?`
+            : `Delete banner "${deletingTarget?.title}"?`
+        }
+        confirmLabel="Delete"
+        onConfirm={confirmDelete}
+        onCancel={() => setDeletingTarget(null)}
+      />
     </div>
   )
 }

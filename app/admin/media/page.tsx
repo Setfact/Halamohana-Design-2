@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import {
   Image as ImageIcon,
   FileText,
@@ -9,261 +9,381 @@ import {
   Check,
   Sliders,
   Trash2,
-  Download,
+  ExternalLink,
   Folder,
   User,
   Clock,
-  Sparkles,
+  Search,
 } from 'lucide-react'
 import {
   useCMSState,
   initialMediaImages,
   initialMediaDocuments,
   initialUserProfile,
+  appendActivityLog,
+  formatLocalTimestamp,
+  useModulePermission,
 } from '@/lib/cms-store'
-import type { MediaImage, MediaDocument } from '@/lib/cms-types'
+import type { MediaImage, MediaDocument, UserProfile } from '@/lib/cms-types'
 import ModalDialog from '@/components/admin/modal-dialog'
+import ConfirmDialog from '@/components/admin/confirm-dialog'
+import { compressImageToDataUrl } from '@/components/admin/media-picker-field'
+import { useToast } from '@/components/admin/toast-context'
+import { NoViewAccessState, ReadOnlyNotice } from '@/components/admin/permission-banner'
 
 export default function MediaLibraryPage() {
+  const perm = useModulePermission('Media Library')
+  const { showToast } = useToast()
+
   const [activeTab, setActiveTab] = useState<'images' | 'documents'>('images')
-
-  // CMS State
+  const [search, setSearch] = useState('')
   const [images, setImages] = useCMSState<MediaImage[]>('media_images', initialMediaImages)
-  const [documents, setDocuments] = useCMSState<MediaDocument[]>('media_documents', initialMediaDocuments)
+  const [documents, setDocuments] = useCMSState<MediaDocument[]>(
+    'media_documents',
+    initialMediaDocuments
+  )
+  const [profile] = useCMSState<UserProfile>('user_profile', initialUserProfile)
 
-  // Modals
   const [uploadImageModal, setUploadImageModal] = useState(false)
   const [uploadDocModal, setUploadDocModal] = useState(false)
   const [copiedId, setCopiedId] = useState<string | null>(null)
+  const [deletingTarget, setDeletingTarget] = useState<{
+    kind: 'image' | 'doc'
+    id: string
+    name: string
+  } | null>(null)
+  const [dragging, setDragging] = useState(false)
+  const [uploadingFile, setUploadingFile] = useState(false)
+  const fileInputRef = useRef<HTMLInputElement>(null)
 
-  // Upload Image Form State
   const [imageForm, setImageForm] = useState({
     name: '',
     url: '',
-    directory: '/public/images/properties/',
+    directory: '/images/properties/',
+    size: '—',
+    dimensions: '—',
     connectToCarousel: false,
   })
 
-  // Upload Doc Form State
   const [docForm, setDocForm] = useState({
     name: '',
     url: '',
-    directory: '/public/docs/annual-reports/',
+    directory: '/docs/governance/',
     fileType: 'PDF Document',
   })
 
-  const copyToClipboard = (text: string, id: string) => {
-    navigator.clipboard.writeText(text)
-    setCopiedId(id)
-    setTimeout(() => setCopiedId(null), 2000)
+  const filteredImages = useMemo(() => {
+    const q = search.trim().toLowerCase()
+    if (!q) return images
+    return images.filter(
+      (img) =>
+        img.name.toLowerCase().includes(q) ||
+        img.directory.toLowerCase().includes(q) ||
+        img.uploadedBy.toLowerCase().includes(q)
+    )
+  }, [images, search])
+
+  const filteredDocs = useMemo(() => {
+    const q = search.trim().toLowerCase()
+    if (!q) return documents
+    return documents.filter(
+      (doc) =>
+        doc.name.toLowerCase().includes(q) ||
+        doc.directory.toLowerCase().includes(q) ||
+        doc.fileType.toLowerCase().includes(q)
+    )
+  }, [documents, search])
+
+  if (!perm.canView) {
+    return <NoViewAccessState moduleName="Media Library" />
   }
 
-  // Handle Image Upload
+  const copyToClipboard = async (text: string, id: string) => {
+    try {
+      await navigator.clipboard.writeText(text)
+      setCopiedId(id)
+      showToast('Asset path copied to clipboard.', 'info')
+      window.setTimeout(() => setCopiedId(null), 2000)
+    } catch {
+      showToast('Clipboard access unavailable.', 'warning')
+    }
+  }
+
+  const handleLocalFilePick = async (file: File | null | undefined) => {
+    if (!file) return
+    if (!file.type.startsWith('image/')) {
+      showToast('Please select an image file (JPG, PNG, WebP).', 'error')
+      return
+    }
+    setUploadingFile(true)
+    try {
+      const { dataUrl, width, height, sizeLabel } = await compressImageToDataUrl(file)
+      setImageForm((prev) => ({
+        ...prev,
+        name: prev.name || file.name,
+        url: dataUrl,
+        size: sizeLabel,
+        dimensions: `${width}x${height}`,
+      }))
+      showToast(`Image "${file.name}" prepared (${sizeLabel}, ${width}x${height}).`, 'info')
+    } catch {
+      showToast('Failed to read image file.', 'error')
+    } finally {
+      setUploadingFile(false)
+      if (fileInputRef.current) fileInputRef.current.value = ''
+    }
+  }
+
   const handleSaveImage = (e: React.FormEvent) => {
     e.preventDefault()
-    if (!imageForm.name || !imageForm.url) return
+    if (!imageForm.name.trim() || !imageForm.url.trim()) return
 
     const newImg: MediaImage = {
       id: `img-${Date.now()}`,
-      name: imageForm.name,
+      name: imageForm.name.trim(),
       directory: imageForm.directory,
-      url: imageForm.url,
-      size: '1.4 MB',
-      dimensions: '1920x1080',
-      uploadedBy: initialUserProfile.fullName,
-      uploadedAt: new Date().toISOString().replace('T', ' ').slice(0, 16),
+      url: imageForm.url.trim(),
+      size: imageForm.size !== '—' ? imageForm.size : 'External',
+      dimensions: imageForm.dimensions !== '—' ? imageForm.dimensions : 'Auto',
+      uploadedBy: profile.fullName,
+      uploadedAt: formatLocalTimestamp(),
       connectedToCarousel: imageForm.connectToCarousel,
     }
 
     setImages([newImg, ...images])
+    appendActivityLog({
+      action: 'Uploaded Image Asset',
+      module: 'Media Library',
+      details: `${newImg.name} (${newImg.size})`,
+    })
+    showToast(`"${newImg.name}" added to Media Library!`)
     setUploadImageModal(false)
     setImageForm({
       name: '',
       url: '',
-      directory: '/public/images/properties/',
+      directory: '/images/properties/',
+      size: '—',
+      dimensions: '—',
       connectToCarousel: false,
     })
   }
 
-  // Handle Doc Upload
   const handleSaveDoc = (e: React.FormEvent) => {
     e.preventDefault()
-    if (!docForm.name || !docForm.url) return
+    if (!docForm.name.trim() || !docForm.url.trim()) return
 
     const newDoc: MediaDocument = {
       id: `doc-${Date.now()}`,
-      name: docForm.name,
+      name: docForm.name.trim(),
       directory: docForm.directory,
-      url: docForm.url,
-      size: '2.5 MB',
+      url: docForm.url.trim(),
+      size: '1.5 MB',
       fileType: docForm.fileType,
-      uploadedBy: initialUserProfile.fullName,
-      uploadedAt: new Date().toISOString().replace('T', ' ').slice(0, 16),
+      uploadedBy: profile.fullName,
+      uploadedAt: formatLocalTimestamp(),
       downloadCount: 0,
     }
 
     setDocuments([newDoc, ...documents])
+    appendActivityLog({
+      action: 'Added Document Asset',
+      module: 'Media Library',
+      details: newDoc.name,
+    })
+    showToast(`Document "${newDoc.name}" added!`)
     setUploadDocModal(false)
     setDocForm({
       name: '',
       url: '',
-      directory: '/public/docs/annual-reports/',
+      directory: '/docs/governance/',
       fileType: 'PDF Document',
     })
   }
 
-  const handleDeleteImage = (id: string) => {
-    if (window.confirm('Delete image asset?')) {
-      setImages(images.filter((img) => img.id !== id))
+  const confirmDelete = () => {
+    if (!deletingTarget) return
+    if (deletingTarget.kind === 'image') {
+      setImages(images.filter((img) => img.id !== deletingTarget.id))
+    } else {
+      setDocuments(documents.filter((doc) => doc.id !== deletingTarget.id))
     }
-  }
-
-  const handleDeleteDoc = (id: string) => {
-    if (window.confirm('Delete document asset?')) {
-      setDocuments(documents.filter((doc) => doc.id !== id))
-    }
+    appendActivityLog({
+      action: 'Deleted Media Asset',
+      module: 'Media Library',
+      status: 'warning',
+      details: deletingTarget.name,
+    })
+    showToast(`Deleted "${deletingTarget.name}".`, 'info')
+    setDeletingTarget(null)
   }
 
   const toggleCarouselConnection = (id: string) => {
+    if (!perm.canToggleVisibility) return
     setImages(
       images.map((img) =>
         img.id === id ? { ...img, connectedToCarousel: !img.connectedToCarousel } : img
       )
     )
+    showToast('Carousel connection status updated.', 'info')
   }
 
   return (
     <div className="space-y-6">
+      <ReadOnlyNotice perm={perm} />
+
       {/* Header */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h2 className="font-serif text-2xl font-bold text-[#2A2E1F]">Media Library</h2>
-          <p className="text-xs text-[#6b6b55] mt-1">
-            Browse stored images, inspect server directories, connect assets to carousels, and manage uploaded corporate documents.
+          <h2 className="font-serif text-2xl font-bold text-[#141c16]">Media Library</h2>
+          <p className="mt-1 text-xs text-[#68736a]">
+            Unggah gambar drag-and-drop dari komputer atau kelola aset lokal yang otomatis tersedia di Image Picker semua modul CMS.
           </p>
         </div>
 
-        {activeTab === 'images' ? (
-          <button
-            onClick={() => setUploadImageModal(true)}
-            className="flex h-9 items-center gap-1.5 rounded-sm bg-[#7A8C3C] px-4 text-xs font-semibold text-white hover:bg-[#B5B847] hover:text-[#181914] transition-all"
-          >
-            <Upload size={14} />
-            <span>Upload Image</span>
-          </button>
-        ) : (
-          <button
-            onClick={() => setUploadDocModal(true)}
-            className="flex h-9 items-center gap-1.5 rounded-sm bg-[#7A8C3C] px-4 text-xs font-semibold text-white hover:bg-[#B5B847] hover:text-[#181914] transition-all"
-          >
-            <Upload size={14} />
-            <span>Upload Document</span>
-          </button>
-        )}
+        {perm.canCreate &&
+          (activeTab === 'images' ? (
+            <button
+              type="button"
+              onClick={() => setUploadImageModal(true)}
+              className="flex h-9 items-center gap-1.5 rounded bg-[#1e7a38] px-4 text-xs font-semibold text-white hover:bg-[#145627] transition-colors"
+            >
+              <Upload size={14} />
+              <span>Upload Image</span>
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={() => setUploadDocModal(true)}
+              className="flex h-9 items-center gap-1.5 rounded bg-[#1e7a38] px-4 text-xs font-semibold text-white hover:bg-[#145627] transition-colors"
+            >
+              <Upload size={14} />
+              <span>Add Document</span>
+            </button>
+          ))}
       </div>
 
-      {/* Tabs */}
-      <div className="flex border-b border-[#dde0cc] bg-white px-4 rounded-sm shadow-xs">
-        <button
-          onClick={() => setActiveTab('images')}
-          className={`flex items-center gap-2 border-b-2 py-3 px-4 text-xs font-semibold tracking-wide transition-all ${
-            activeTab === 'images'
-              ? 'border-[#7A8C3C] text-[#7A8C3C]'
-              : 'border-transparent text-[#6b6b55] hover:text-[#2A2E1F]'
-          }`}
-        >
-          <ImageIcon size={15} />
-          <span>Image Library ({images.length})</span>
-        </button>
+      {/* Tabs + Search */}
+      <div className="flex flex-col gap-3 rounded border border-[#dce4da] bg-white px-4 py-2 shadow-xs sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex">
+          <button
+            type="button"
+            onClick={() => setActiveTab('images')}
+            className={`flex items-center gap-2 border-b-2 px-4 py-2.5 text-xs font-semibold tracking-wide transition-all ${
+              activeTab === 'images'
+                ? 'border-[#1e7a38] text-[#145627]'
+                : 'border-transparent text-[#68736a] hover:text-[#141c16]'
+            }`}
+          >
+            <ImageIcon size={15} />
+            <span>Image Library ({images.length})</span>
+          </button>
 
-        <button
-          onClick={() => setActiveTab('documents')}
-          className={`flex items-center gap-2 border-b-2 py-3 px-4 text-xs font-semibold tracking-wide transition-all ${
-            activeTab === 'documents'
-              ? 'border-[#7A8C3C] text-[#7A8C3C]'
-              : 'border-transparent text-[#6b6b55] hover:text-[#2A2E1F]'
-          }`}
-        >
-          <FileText size={15} />
-          <span>Document Library ({documents.length})</span>
-        </button>
+          <button
+            type="button"
+            onClick={() => setActiveTab('documents')}
+            className={`flex items-center gap-2 border-b-2 px-4 py-2.5 text-xs font-semibold tracking-wide transition-all ${
+              activeTab === 'documents'
+                ? 'border-[#d92d52] text-[#b01e3f]'
+                : 'border-transparent text-[#68736a] hover:text-[#141c16]'
+            }`}
+          >
+            <FileText size={15} />
+            <span>Document Library ({documents.length})</span>
+          </button>
+        </div>
+
+        <div className="relative w-full sm:w-64">
+          <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-[#1e7a38]" />
+          <input
+            type="text"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Filter media assets..."
+            className="h-8 w-full rounded border border-[#cdd8c9] bg-[#f7f9f5] pl-8 pr-3 text-xs text-[#141c16] focus:border-[#1e7a38] focus:bg-white focus:outline-none"
+          />
+        </div>
       </div>
 
-      {/* ── TAB 1: IMAGE LIBRARY ── */}
+      {/* TAB 1: IMAGES */}
       {activeTab === 'images' && (
         <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
-          {images.map((img) => (
+          {filteredImages.map((img) => (
             <div
               key={img.id}
-              className="flex flex-col rounded-sm border border-[#dde0cc] bg-white overflow-hidden shadow-xs hover:border-[#7A8C3C] transition-all"
+              className="flex flex-col overflow-hidden rounded border border-[#dce4da] bg-white shadow-xs hover:border-[#1e7a38] transition-all"
             >
-              {/* Image Preview Container */}
-              <div className="relative aspect-video bg-[#181914] overflow-hidden group">
+              <div className="group relative aspect-video overflow-hidden bg-[#f2f5f0]">
                 <img
                   src={img.url}
                   alt={img.name}
                   className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
                 />
 
-                {/* Carousel badge / switch */}
                 <button
+                  type="button"
+                  disabled={!perm.canToggleVisibility}
                   onClick={() => toggleCarouselConnection(img.id)}
-                  className={`absolute top-2 left-2 flex items-center gap-1 rounded px-2 py-0.5 text-[10px] font-bold tracking-wider uppercase transition-all shadow-md ${
+                  className={`absolute left-2 top-2 flex items-center gap-1 rounded px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider shadow transition-all ${
                     img.connectedToCarousel
-                      ? 'bg-[#7A8C3C] text-white'
-                      : 'bg-black/60 text-white/70 hover:bg-black/80 hover:text-white'
+                      ? 'bg-[#1e7a38] text-white'
+                      : 'bg-black/60 text-white/80 hover:bg-black/80'
                   }`}
-                  title="Click to toggle connect to all carousels"
                 >
                   <Sliders size={11} />
-                  <span>{img.connectedToCarousel ? 'Connected to Carousel' : 'Connect to Carousel'}</span>
+                  <span>{img.connectedToCarousel ? 'Carousel Active' : 'Link Carousel'}</span>
                 </button>
 
-                {/* Delete button */}
-                <button
-                  onClick={() => handleDeleteImage(img.id)}
-                  className="absolute top-2 right-2 flex h-7 w-7 items-center justify-center rounded bg-black/60 text-white/80 hover:bg-rose-600 hover:text-white transition-all shadow-md"
-                  title="Delete image"
-                >
-                  <Trash2 size={13} />
-                </button>
+                {perm.canDelete && (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setDeletingTarget({ kind: 'image', id: img.id, name: img.name })
+                    }
+                    className="absolute right-2 top-2 flex h-7 w-7 items-center justify-center rounded bg-black/60 text-white/90 shadow hover:bg-[#d92d52] transition-all"
+                    title="Delete image"
+                  >
+                    <Trash2 size={13} />
+                  </button>
+                )}
               </div>
 
-              {/* Meta details */}
-              <div className="p-4 space-y-3 flex-1 flex flex-col justify-between">
+              <div className="flex flex-1 flex-col justify-between space-y-3 p-4">
                 <div>
-                  <h4 className="font-serif text-sm font-bold text-[#2A2E1F] truncate" title={img.name}>
+                  <h4 className="truncate font-serif text-sm font-bold text-[#141c16]" title={img.name}>
                     {img.name}
                   </h4>
 
-                  {/* Directory Path (see_dir_of_each_uploaded_image) */}
-                  <div className="mt-2 flex items-center justify-between rounded bg-[#F8F9F4] border border-[#dde0cc] px-2.5 py-1.5 text-[11px] text-[#555d3a]">
-                    <span className="flex items-center gap-1 font-mono truncate max-w-[210px]">
-                      <Folder size={12} className="text-[#7A8C3C] shrink-0" />
-                      <span>{img.directory}{img.name}</span>
+                  <div className="mt-2 flex items-center justify-between rounded border border-[#e1e8de] bg-[#f7f9f5] px-2.5 py-1.5 text-[11px] text-[#434d45]">
+                    <span className="flex max-w-[220px] items-center gap-1 truncate font-mono">
+                      <Folder size={12} className="shrink-0 text-[#1e7a38]" />
+                      <span className="truncate">
+                        {img.url.startsWith('data:') ? `${img.directory}${img.name}` : img.url}
+                      </span>
                     </span>
                     <button
-                      onClick={() => copyToClipboard(img.directory + img.name, img.id)}
-                      className="ml-1 text-[#7A8C3C] hover:text-[#2A2E1F] transition-colors shrink-0"
-                      title="Copy path"
+                      type="button"
+                      onClick={() => copyToClipboard(img.url, img.id)}
+                      className="ml-1 shrink-0 text-[#1e7a38] hover:text-[#145627]"
+                      title="Copy image URL"
                     >
-                      {copiedId === img.id ? <Check size={13} className="text-emerald-600" /> : <Copy size={13} />}
+                      {copiedId === img.id ? <Check size={13} /> : <Copy size={13} />}
                     </button>
                   </div>
                 </div>
 
-                {/* Uploader & Spec Info (see_what_user_has_upload) */}
-                <div className="border-t border-[#f0f2e8] pt-2 text-[11px] text-[#6b6b55] space-y-1">
+                <div className="space-y-1 border-t border-[#eef2ec] pt-2 text-[11px] text-[#68736a]">
                   <div className="flex items-center justify-between">
                     <span className="flex items-center gap-1">
-                      <User size={11} className="text-[#8f9479]" />
+                      <User size={11} />
                       <span>{img.uploadedBy}</span>
                     </span>
-                    <span>{img.size} ({img.dimensions})</span>
+                    <span className="font-mono">
+                      {img.size} ({img.dimensions})
+                    </span>
                   </div>
-                  <div className="flex items-center gap-1 text-[10px] text-[#8f9479]">
+                  <div className="flex items-center gap-1 text-[10px]">
                     <Clock size={10} />
-                    <span>Uploaded on {img.uploadedAt}</span>
+                    <span>Uploaded {img.uploadedAt}</span>
                   </div>
                 </div>
               </div>
@@ -272,67 +392,69 @@ export default function MediaLibraryPage() {
         </div>
       )}
 
-      {/* ── TAB 2: DOCUMENT LIBRARY ── */}
+      {/* TAB 2: DOCUMENTS */}
       {activeTab === 'documents' && (
-        <div className="rounded-sm border border-[#dde0cc] bg-white shadow-xs overflow-x-auto">
+        <div className="overflow-x-auto rounded border border-[#dce4da] bg-white shadow-xs">
           <table className="w-full text-left text-xs">
-            <thead className="bg-[#F8F9F4] text-[#555d3a] border-b border-[#dde0cc]">
+            <thead className="border-b border-[#e1e8de] bg-[#f7f9f5] text-[#434d45]">
               <tr>
                 <th className="px-4 py-3 font-semibold uppercase">No</th>
                 <th className="px-4 py-3 font-semibold uppercase">Document Name</th>
-                <th className="px-4 py-3 font-semibold uppercase">Server Directory</th>
-                <th className="px-4 py-3 font-semibold uppercase">Size & Type</th>
+                <th className="px-4 py-3 font-semibold uppercase">Reference Path / Link</th>
+                <th className="px-4 py-3 font-semibold uppercase">Type</th>
                 <th className="px-4 py-3 font-semibold uppercase">Uploaded By</th>
-                <th className="px-4 py-3 font-semibold uppercase">Uploaded Date</th>
-                <th className="px-4 py-3 font-semibold uppercase text-center">Downloads</th>
-                <th className="px-4 py-3 font-semibold uppercase text-right">Action</th>
+                <th className="px-4 py-3 text-right font-semibold uppercase">Action</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#eef0e6] text-[#2A2E1F]">
-              {documents.map((doc, idx) => (
-                <tr key={doc.id} className="hover:bg-[#fbfcf8]">
-                  <td className="px-4 py-3.5 text-[#6b6b55] font-mono">{idx + 1}</td>
-                  <td className="px-4 py-3.5 font-bold flex items-center gap-2">
-                    <FileText size={16} className="text-[#7A8C3C] shrink-0" />
+            <tbody className="divide-y divide-[#eef2ec] text-[#141c16]">
+              {filteredDocs.map((doc, idx) => (
+                <tr key={doc.id} className="hover:bg-[#fafcf9]">
+                  <td className="px-4 py-3.5 font-mono text-[#68736a]">{idx + 1}</td>
+                  <td className="flex items-center gap-2 px-4 py-3.5 font-bold">
+                    <FileText size={15} className="shrink-0 text-[#1e7a38]" />
                     <span>{doc.name}</span>
                   </td>
-                  <td className="px-4 py-3.5 font-mono text-[11px] text-[#555d3a]">
+                  <td className="px-4 py-3.5 font-mono text-[11px] text-[#434d45]">
                     <div className="flex items-center gap-1.5">
-                      <span>{doc.directory}</span>
+                      <span>{doc.url}</span>
                       <button
-                        onClick={() => copyToClipboard(doc.directory + doc.name, doc.id)}
-                        className="text-[#7A8C3C] hover:text-[#2A2E1F]"
-                        title="Copy file path"
+                        type="button"
+                        onClick={() => copyToClipboard(doc.url, doc.id)}
+                        className="text-[#1e7a38] hover:text-[#145627]"
+                        title="Copy URL"
                       >
-                        {copiedId === doc.id ? <Check size={12} className="text-emerald-600" /> : <Copy size={12} />}
+                        {copiedId === doc.id ? <Check size={12} /> : <Copy size={12} />}
                       </button>
                     </div>
                   </td>
                   <td className="px-4 py-3.5">
-                    <span className="rounded bg-[#eef0e6] px-2 py-0.5 text-[10px] font-semibold text-[#555d3a]">
-                      {doc.size} • {doc.fileType}
+                    <span className="rounded bg-[#edf3ea] px-2 py-0.5 text-[10px] font-semibold text-[#145627]">
+                      {doc.size} · {doc.fileType}
                     </span>
                   </td>
-                  <td className="px-4 py-3.5 text-[#6b6b55]">{doc.uploadedBy}</td>
-                  <td className="px-4 py-3.5 text-[#6b6b55]">{doc.uploadedAt}</td>
-                  <td className="px-4 py-3.5 text-center font-bold text-[#7A8C3C]">{doc.downloadCount}</td>
-                  <td className="px-4 py-3.5 text-right space-x-1 whitespace-nowrap">
+                  <td className="px-4 py-3.5 text-[#68736a]">{doc.uploadedBy}</td>
+                  <td className="space-x-1 whitespace-nowrap px-4 py-3.5 text-right">
                     <a
                       href={doc.url}
                       target="_blank"
-                      rel="noreferrer"
-                      className="inline-block rounded p-1.5 text-[#555d3a] hover:bg-[#eef0e6]"
-                      title="Download / View document"
+                      rel="noopener noreferrer"
+                      className="inline-block rounded p-1.5 text-[#434d45] hover:bg-[#e8f4eb] hover:text-[#145627]"
+                      title="Open document page"
                     >
-                      <Download size={14} />
+                      <ExternalLink size={14} />
                     </a>
-                    <button
-                      onClick={() => handleDeleteDoc(doc.id)}
-                      className="rounded p-1.5 text-rose-600 hover:bg-rose-50"
-                      title="Delete document"
-                    >
-                      <Trash2 size={14} />
-                    </button>
+                    {perm.canDelete && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setDeletingTarget({ kind: 'doc', id: doc.id, name: doc.name })
+                        }
+                        className="rounded p-1.5 text-[#d92d52] hover:bg-[#fdf1f3]"
+                        title="Delete document"
+                      >
+                        <Trash2 size={14} />
+                      </button>
+                    )}
                   </td>
                 </tr>
               ))}
@@ -341,56 +463,84 @@ export default function MediaLibraryPage() {
         </div>
       )}
 
-      {/* Upload Image Modal */}
+      {/* Upload Image Modal with Drag-and-Drop */}
       <ModalDialog
         isOpen={uploadImageModal}
         onClose={() => setUploadImageModal(false)}
         title="Upload Image Asset"
-        subtitle="Add photography, banners, or project photos to the image library."
+        subtitle="Drag & drop file gambar dari komputer atau masukkan path/URL."
       >
         <form onSubmit={handleSaveImage} className="space-y-4">
+          <div
+            onDragOver={(e) => {
+              e.preventDefault()
+              setDragging(true)
+            }}
+            onDragLeave={() => setDragging(false)}
+            onDrop={(e) => {
+              e.preventDefault()
+              setDragging(false)
+              handleLocalFilePick(e.dataTransfer.files?.[0])
+            }}
+            onClick={() => fileInputRef.current?.click()}
+            className={`flex cursor-pointer flex-col items-center justify-center gap-2 rounded border-2 border-dashed p-6 text-center transition-colors ${
+              dragging
+                ? 'border-[#1e7a38] bg-[#e8f4eb]'
+                : 'border-[#cdd8c9] bg-[#f7f9f5] hover:border-[#1e7a38]'
+            }`}
+          >
+            {imageForm.url ? (
+              <img
+                src={imageForm.url}
+                alt="Preview"
+                className="max-h-36 rounded border border-[#dce4da] object-contain"
+              />
+            ) : (
+              <Upload size={22} className="text-[#1e7a38]" />
+            )}
+            <p className="text-xs font-semibold text-[#141c16]">
+              {uploadingFile
+                ? 'Compressing & preparing image...'
+                : 'Click or drag & drop an image file here'}
+            </p>
+            <p className="text-[11px] text-[#68736a]">
+              PNG, JPG, WebP — otomatis dioptimalkan untuk browser storage
+            </p>
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept="image/*"
+              className="hidden"
+              onChange={(e) => handleLocalFilePick(e.target.files?.[0])}
+            />
+          </div>
+
           <div>
-            <label className="block text-xs font-bold uppercase tracking-wider text-[#3a3a2e] mb-1">
-              Image File Name
+            <label className="mb-1 block text-xs font-bold uppercase tracking-wider text-[#26332a]">
+              Image File Name <span className="text-[#d92d52]">*</span>
             </label>
             <input
               type="text"
               required
               value={imageForm.name}
               onChange={(e) => setImageForm({ ...imageForm, name: e.target.value })}
-              className="h-9 w-full rounded-sm border border-[#dde0cc] bg-[#F8F9F4] px-3 text-xs text-[#2A2E1F] focus:border-[#7A8C3C] focus:bg-white focus:outline-none"
-              placeholder="e.g. bali-luxury-resort-pool.jpg"
+              className="h-9 w-full rounded border border-[#cdd8c9] bg-[#f7f9f5] px-3 text-xs text-[#141c16] focus:border-[#1e7a38] focus:bg-white focus:outline-none"
+              placeholder="e.g. fox-hotel-event-2026.jpg"
             />
           </div>
 
           <div>
-            <label className="block text-xs font-bold uppercase tracking-wider text-[#3a3a2e] mb-1">
-              Image Source URL
+            <label className="mb-1 block text-xs font-bold uppercase tracking-wider text-[#26332a]">
+              Image Path / URL <span className="text-[#d92d52]">*</span>
             </label>
             <input
-              type="url"
+              type="text"
               required
               value={imageForm.url}
               onChange={(e) => setImageForm({ ...imageForm, url: e.target.value })}
-              className="h-9 w-full rounded-sm border border-[#dde0cc] bg-[#F8F9F4] px-3 text-xs text-[#2A2E1F] focus:border-[#7A8C3C] focus:bg-white focus:outline-none"
-              placeholder="https://..."
+              className="h-9 w-full rounded border border-[#cdd8c9] bg-[#f7f9f5] px-3 text-xs text-[#141c16] focus:border-[#1e7a38] focus:bg-white focus:outline-none"
+              placeholder="/images/... atau https://... (otomatis terisi saat upload)"
             />
-          </div>
-
-          <div>
-            <label className="block text-xs font-bold uppercase tracking-wider text-[#3a3a2e] mb-1">
-              Storage Directory
-            </label>
-            <select
-              value={imageForm.directory}
-              onChange={(e) => setImageForm({ ...imageForm, directory: e.target.value })}
-              className="h-9 w-full rounded-sm border border-[#dde0cc] bg-[#F8F9F4] px-3 text-xs text-[#2A2E1F] focus:border-[#7A8C3C] focus:outline-none font-mono"
-            >
-              <option value="/public/images/properties/">/public/images/properties/</option>
-              <option value="/public/images/hero/">/public/images/hero/</option>
-              <option value="/public/images/news/">/public/images/news/</option>
-              <option value="/public/images/brand/">/public/images/brand/</option>
-            </select>
           </div>
 
           <div className="flex items-center gap-2 pt-1">
@@ -398,117 +548,95 @@ export default function MediaLibraryPage() {
               type="checkbox"
               id="carouselCheck"
               checked={imageForm.connectToCarousel}
-              onChange={(e) => setImageForm({ ...imageForm, connectToCarousel: e.target.checked })}
-              className="accent-[#7A8C3C]"
+              onChange={(e) =>
+                setImageForm({ ...imageForm, connectToCarousel: e.target.checked })
+              }
+              className="accent-[#1e7a38]"
             />
-            <label htmlFor="carouselCheck" className="text-xs font-medium text-[#2A2E1F] cursor-pointer">
-              Connect this image to website carousel slides
+            <label htmlFor="carouselCheck" className="cursor-pointer text-xs font-medium text-[#141c16]">
+              Mark image as carousel-featured asset
             </label>
           </div>
 
-          <div className="border-t border-[#dde0cc] pt-4 flex justify-end gap-2">
+          <div className="flex justify-end gap-2 border-t border-[#e5ebe3] pt-4">
             <button
               type="button"
               onClick={() => setUploadImageModal(false)}
-              className="rounded-sm border border-[#dde0cc] px-4 py-2 text-xs font-semibold text-[#6b6b55] hover:bg-[#eef0e6]"
+              className="rounded border border-[#cdd8c9] px-4 py-2 text-xs font-semibold text-[#434d45] hover:bg-[#f1f5ef]"
             >
               Cancel
             </button>
             <button
               type="submit"
-              className="rounded-sm bg-[#7A8C3C] px-5 py-2 text-xs font-semibold text-white hover:bg-[#B5B847] hover:text-[#181914]"
+              className="rounded bg-[#1e7a38] px-5 py-2 text-xs font-semibold text-white hover:bg-[#145627]"
             >
-              Upload Asset
+              Save to Library
             </button>
           </div>
         </form>
       </ModalDialog>
 
-      {/* Upload Doc Modal */}
+      {/* Upload Document Modal */}
       <ModalDialog
         isOpen={uploadDocModal}
         onClose={() => setUploadDocModal(false)}
-        title="Upload Corporate Document"
-        subtitle="Add governance policies, financial disclosures, or brochures."
+        title="Add Corporate Document"
+        subtitle="Tambahkan dokumen kebijakan, laporan tata kelola, atau fact sheet."
       >
         <form onSubmit={handleSaveDoc} className="space-y-4">
           <div>
-            <label className="block text-xs font-bold uppercase tracking-wider text-[#3a3a2e] mb-1">
-              Document Name
+            <label className="mb-1 block text-xs font-bold uppercase tracking-wider text-[#26332a]">
+              Document Name <span className="text-[#d92d52]">*</span>
             </label>
             <input
               type="text"
               required
               value={docForm.name}
               onChange={(e) => setDocForm({ ...docForm, name: e.target.value })}
-              className="h-9 w-full rounded-sm border border-[#dde0cc] bg-[#F8F9F4] px-3 text-xs text-[#2A2E1F] focus:border-[#7A8C3C] focus:bg-white focus:outline-none"
-              placeholder="e.g. Halla_Mohana_Financial_Report_Q3.pdf"
+              className="h-9 w-full rounded border border-[#cdd8c9] bg-[#f7f9f5] px-3 text-xs text-[#141c16] focus:border-[#1e7a38] focus:bg-white focus:outline-none"
             />
           </div>
 
           <div>
-            <label className="block text-xs font-bold uppercase tracking-wider text-[#3a3a2e] mb-1">
-              Document URL / Path
+            <label className="mb-1 block text-xs font-bold uppercase tracking-wider text-[#26332a]">
+              Document URL / Route <span className="text-[#d92d52]">*</span>
             </label>
             <input
               type="text"
               required
               value={docForm.url}
               onChange={(e) => setDocForm({ ...docForm, url: e.target.value })}
-              className="h-9 w-full rounded-sm border border-[#dde0cc] bg-[#F8F9F4] px-3 text-xs text-[#2A2E1F] focus:border-[#7A8C3C] focus:bg-white focus:outline-none"
-              placeholder="e.g. /public/docs/annual-reports/Halla_Report.pdf"
+              className="h-9 w-full rounded border border-[#cdd8c9] bg-[#f7f9f5] px-3 text-xs text-[#141c16] focus:border-[#1e7a38] focus:bg-white focus:outline-none"
+              placeholder="/about#code-of-ethics atau https://..."
             />
           </div>
 
-          <div className="grid grid-cols-2 gap-4">
-            <div>
-              <label className="block text-xs font-bold uppercase tracking-wider text-[#3a3a2e] mb-1">
-                Directory Folder
-              </label>
-              <select
-                value={docForm.directory}
-                onChange={(e) => setDocForm({ ...docForm, directory: e.target.value })}
-                className="h-9 w-full rounded-sm border border-[#dde0cc] bg-[#F8F9F4] px-3 text-xs text-[#2A2E1F] focus:border-[#7A8C3C] focus:outline-none font-mono"
-              >
-                <option value="/public/docs/annual-reports/">/public/docs/annual-reports/</option>
-                <option value="/public/docs/governance/">/public/docs/governance/</option>
-                <option value="/public/docs/csr/">/public/docs/csr/</option>
-              </select>
-            </div>
-
-            <div>
-              <label className="block text-xs font-bold uppercase tracking-wider text-[#3a3a2e] mb-1">
-                File Type
-              </label>
-              <select
-                value={docForm.fileType}
-                onChange={(e) => setDocForm({ ...docForm, fileType: e.target.value })}
-                className="h-9 w-full rounded-sm border border-[#dde0cc] bg-[#F8F9F4] px-3 text-xs text-[#2A2E1F] focus:border-[#7A8C3C] focus:outline-none"
-              >
-                <option value="PDF Document">PDF Document</option>
-                <option value="Word DOCX">Word DOCX</option>
-                <option value="Spreadsheet XLSX">Spreadsheet XLSX</option>
-              </select>
-            </div>
-          </div>
-
-          <div className="border-t border-[#dde0cc] pt-4 flex justify-end gap-2">
+          <div className="flex justify-end gap-2 border-t border-[#e5ebe3] pt-4">
             <button
               type="button"
               onClick={() => setUploadDocModal(false)}
-              className="rounded-sm border border-[#dde0cc] px-4 py-2 text-xs font-semibold text-[#6b6b55] hover:bg-[#eef0e6]"
+              className="rounded border border-[#cdd8c9] px-4 py-2 text-xs font-semibold text-[#434d45] hover:bg-[#f1f5ef]"
             >
               Cancel
             </button>
             <button
               type="submit"
-              className="rounded-sm bg-[#7A8C3C] px-5 py-2 text-xs font-semibold text-white hover:bg-[#B5B847] hover:text-[#181914]"
+              className="rounded bg-[#1e7a38] px-5 py-2 text-xs font-semibold text-white hover:bg-[#145627]"
             >
-              Upload Document
+              Save Document
             </button>
           </div>
         </form>
       </ModalDialog>
+
+      <ConfirmDialog
+        isOpen={Boolean(deletingTarget)}
+        title="Delete Media Asset?"
+        message={`Delete "${deletingTarget?.name}" from Media Library?`}
+        confirmLabel="Delete"
+        onConfirm={confirmDelete}
+        onCancel={() => setDeletingTarget(null)}
+      />
     </div>
   )
 }

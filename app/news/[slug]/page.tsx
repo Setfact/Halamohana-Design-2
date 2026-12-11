@@ -1,5 +1,4 @@
 import type { Metadata } from 'next'
-import { notFound } from 'next/navigation'
 import Navbar from '@/components/navbar'
 import { NewsArticleShell } from '@/components/news-v2/NewsArticleShell'
 import type { HomeLanguage } from '@/lib/home-copy'
@@ -35,16 +34,12 @@ export async function generateMetadata({
 export default async function NewsDetailPage({ params, searchParams }: NewsDetailProps) {
   const [{ slug }, query] = await Promise.all([params, searchParams])
   const language: HomeLanguage = firstParam(query.lang) === 'id' ? 'id' : 'en'
-  const article = getNewsArticleBySlug(language, slug)
-
-  if (!article) {
-    notFound()
-  }
+  const article = getNewsArticleBySlug(language, slug) ?? null
 
   return (
     <>
       <Navbar homeLanguage={language} />
-      <NewsArticleShell language={language} article={article} />
+      <NewsArticleShell language={language} slug={slug} initialArticle={article} />
     </>
   )
 }

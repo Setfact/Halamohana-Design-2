@@ -338,27 +338,65 @@
   color: var(--hm-ink-body);
 }
 
-.hm-contact-v2 .con-maps-cta {
+.hm-contact-v2 .con-office-actions {
   margin-top: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+}
+
+.hm-contact-v2 .con-wa-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+
+.hm-contact-v2 .con-wa-cta {
+  flex: 1 1 12rem;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 0.55rem;
-  width: 100%;
-  padding: 0.9rem 1.25rem;
+  gap: 0.45rem;
+  padding: 0.85rem 1rem;
   border-radius: 6px;
   background-color: var(--hm-green);
   color: var(--hm-white);
   font-family: var(--hm-font-body);
-  font-size: 0.88rem;
+  font-size: 0.86rem;
   font-weight: 500;
   text-decoration: none;
   transition: background-color 0.2s ease;
 }
 
+.hm-contact-v2 .con-wa-cta:hover,
+.hm-contact-v2 .con-wa-cta:focus-visible {
+  background-color: var(--hm-green-dark);
+  color: var(--hm-white);
+}
+
+.hm-contact-v2 .con-maps-cta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.55rem;
+  width: 100%;
+  padding: 0.82rem 1.25rem;
+  border: 1px solid var(--hm-border-strong);
+  border-radius: 6px;
+  background-color: var(--hm-white);
+  color: var(--hm-ink-heading);
+  font-family: var(--hm-font-body);
+  font-size: 0.86rem;
+  font-weight: 500;
+  text-decoration: none;
+  transition: border-color 0.2s ease, color 0.2s ease, background-color 0.2s ease;
+}
+
 .hm-contact-v2 .con-maps-cta:hover,
 .hm-contact-v2 .con-maps-cta:focus-visible {
-  background-color: var(--hm-green-dark);
+  border-color: var(--hm-green);
+  color: var(--hm-green-dark);
+  background-color: var(--hm-ivory);
 }
 
 /* Right Interactive Map Frame */
@@ -577,6 +615,7 @@
   font-family: var(--hm-font-body);
   font-size: 0.92rem;
   font-weight: 500;
+  text-decoration: none;
   cursor: pointer;
   transition: background-color 0.2s ease;
 }
@@ -584,6 +623,15 @@
 .hm-contact-v2 .con-submit-btn:hover,
 .hm-contact-v2 .con-submit-btn:focus-visible {
   background-color: var(--hm-green-dark);
+  color: var(--hm-white);
+}
+
+.hm-contact-v2 .con-success-actions {
+  margin-top: 0.35rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
 }
 
 .hm-contact-v2 .con-success {
@@ -627,8 +675,7 @@
 }
 
 .hm-contact-v2 .con-reset-btn {
-  margin-top: 0.35rem;
-  padding: 0.65rem 1.25rem;
+  padding: 0.82rem 1.25rem;
   border: 1px solid var(--hm-green);
   border-radius: 4px;
   background: transparent;

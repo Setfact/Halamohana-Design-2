@@ -1,14 +1,27 @@
+'use client'
+
 import type { AboutV2Content } from '@/lib/about-v2-data'
-import { NEW_ASSETS } from '@/lib/home-v1-data'
 import { PrimaryButton } from '@/components/home-v1/PrimaryButton'
+import { initialGeneralConfig, useCMSState } from '@/lib/cms-store'
+import type { GeneralConfig } from '@/lib/cms-types'
 
 interface AboutStructurePanelProps {
   data: AboutV2Content['companyStructure']
 }
 
+const DEFAULT_STRUCTURE_IMAGE = '/images/governance/company-structure-mahadasha.jpg'
+
 export function AboutStructurePanel({ data }: AboutStructurePanelProps) {
-  const upperRow = data.subsidiaries.filter((item) => item.row === 1)
-  const lowerRow = data.subsidiaries.filter((item) => item.row === 2)
+  const [cmsConfig, , hydrated] = useCMSState<GeneralConfig>(
+    'general_config',
+    initialGeneralConfig
+  )
+
+  const chartImageSrc =
+    hydrated && cmsConfig.companyStructureImage
+      ? cmsConfig.companyStructureImage
+      : DEFAULT_STRUCTURE_IMAGE
+  const isDefaultMahaDashaChart = chartImageSrc === DEFAULT_STRUCTURE_IMAGE
 
   return (
     <div className="about-panel-stack">
@@ -21,59 +34,22 @@ export function AboutStructurePanel({ data }: AboutStructurePanelProps) {
         <p className="about-section-lead">{data.lead}</p>
       </div>
 
-      {/* Official TMT Group 8-Subsidiary Organizational Architecture */}
-      <div className="about-org-canvas">
-        <div className="about-org-parent" data-about-reveal="">
-          <div className="about-org-parent-sub">{data.parentSubtitle}</div>
-          <div className="about-org-parent-name">{data.parentName}</div>
-        </div>
-
-        <div className="about-org-trunk" data-about-line="y" aria-hidden="true" />
-        <div className="about-org-rail" data-about-line="x" aria-hidden="true" />
-
-        {/* Upper Row: 5 TMT Group Entities */}
-        <div className="about-org-row is-upper">
-          {upperRow.map((entity) => (
-            <div key={entity.name} className="about-org-branch" data-about-reveal="">
-              <div className="about-org-stem" aria-hidden="true" />
-              <div
-                className={`about-org-node${entity.isMahaDasha ? ' is-mahadasha' : ''}`}
-                data-accent={entity.accent}
-              >
-                <div className="about-org-node-name">{entity.name}</div>
-                {entity.role ? <span className="about-org-node-role">{entity.role}</span> : null}
-              </div>
+      {/* Official TMT Group & MahaDasha Organizational Structure Chart */}
+      <div className="about-org-canvas" data-about-reveal="">
+        <figure className="about-org-chart-figure">
+          <div className="about-org-chart-scroll">
+            <div className="about-org-chart-crop">
+              <img
+                src={chartImageSrc}
+                width={4182}
+                height={2480}
+                alt={`${data.parentName} — ${data.heading}`}
+                className="about-org-chart-img"
+                style={isDefaultMahaDashaChart ? undefined : { marginBottom: 0 }}
+              />
             </div>
-          ))}
-        </div>
-
-        {/* Lower Row: 3 TMT Group Entities Featuring PT Halla Mohana */}
-        <div className="about-org-trunk" style={{ height: '1.5rem' }} data-about-line="y" aria-hidden="true" />
-        <div className="about-org-rail" style={{ width: '58%' }} data-about-line="x" aria-hidden="true" />
-        <div className="about-org-row is-lower">
-          {lowerRow.map((entity) => (
-            <div key={entity.name} className="about-org-branch" data-about-reveal="">
-              <div className="about-org-stem" aria-hidden="true" />
-              <div
-                className={`about-org-node${entity.isHallaMohana ? ' is-halla' : ''}`}
-                data-accent={entity.accent}
-              >
-                {entity.isHallaMohana ? (
-                  <img
-                    src={NEW_ASSETS.logoColor}
-                    loading="lazy"
-                    width={120}
-                    height={113}
-                    alt="PT Halla Mohana"
-                    className="about-org-node-logo"
-                  />
-                ) : null}
-                <div className="about-org-node-name">{entity.name}</div>
-                {entity.role ? <span className="about-org-node-role">{entity.role}</span> : null}
-              </div>
-            </div>
-          ))}
-        </div>
+          </div>
+        </figure>
 
         {/* MahaDasha Supervision Note */}
         <div className="about-org-note" data-about-reveal="">

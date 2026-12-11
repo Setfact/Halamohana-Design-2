@@ -1,73 +1,97 @@
 'use client'
 
 import { useState } from 'react'
+import { Mail, MessageCircle, MessageSquare } from 'lucide-react'
 import {
-  Mail,
-  Phone,
-  Clock,
-  Eye,
-  Trash2,
-  ExternalLink,
-  MessageSquare,
-} from 'lucide-react'
-import { useCMSState, initialContactUs } from '@/lib/cms-store'
+  useCMSState,
+  initialContactUs,
+  appendActivityLog,
+  useModulePermission,
+} from '@/lib/cms-store'
 import type { ContactUsItem } from '@/lib/cms-types'
 import DataTable, { Column } from '@/components/admin/data-table'
 import ModalDialog from '@/components/admin/modal-dialog'
+import ConfirmDialog from '@/components/admin/confirm-dialog'
+import { useToast } from '@/components/admin/toast-context'
+import { NoViewAccessState, ReadOnlyNotice } from '@/components/admin/permission-banner'
+
+const TOPIC_BADGE: Record<string, { label: string; cls: string }> = {
+  corporate: { label: 'Corporate', cls: 'bg-[#e8f4eb] text-[#145627]' },
+  leasing: { label: 'PX Leasing', cls: 'bg-[#fdf1f3] text-[#b01e3f]' },
+  hospitality: { label: 'FOX MICE/Hotel', cls: 'bg-[#edf3ea] text-[#1e7a38]' },
+}
 
 export default function ContactUsInquiriesPage() {
-  const [messages, setMessages] = useCMSState<ContactUsItem[]>('contact_us', initialContactUs)
-  const [selectedMessage, setSelectedMessage] = useState<ContactUsItem | null>(null)
+  const perm = useModulePermission('Contact Inquiries')
+  const { showToast } = useToast()
 
-  // Columns as requested:
-  // - no
-  // - full_name
-  // - Phone
-  // - Email
-  // - create_time
-  // - action (delete, visibility)
+  const [messages, setMessages] = useCMSState<ContactUsItem[]>('contact_us', initialContactUs)
+  const [filterMode, setFilterMode] = useState<'all' | 'unread' | 'read'>('all')
+  const [selectedMessage, setSelectedMessage] = useState<ContactUsItem | null>(null)
+  const [deletingMessage, setDeletingMessage] = useState<ContactUsItem | null>(null)
+
+  if (!perm.canView) {
+    return <NoViewAccessState moduleName="Contact Inquiries" />
+  }
+
+  const filteredMessages = messages.filter((m) => {
+    if (filterMode === 'unread') return !m.visibility
+    if (filterMode === 'read') return m.visibility
+    return true
+  })
+
+  const openMessage = (item: ContactUsItem) => {
+    setSelectedMessage(item)
+    if (!item.visibility && perm.canToggleVisibility) {
+      setMessages(messages.map((m) => (m.id === item.id ? { ...m, visibility: true } : m)))
+    }
+  }
+
   const columns: Column<ContactUsItem>[] = [
     {
       key: 'no',
       label: 'No',
       sortable: true,
-      render: (_, idx) => <span className="font-mono text-[#6b6b55]">{idx}</span>,
+      render: (_, idx) => <span className="font-mono text-[#68736a]">{idx}</span>,
     },
     {
       key: 'fullName',
-      label: 'Full Name',
+      label: 'Sender & Subject',
       sortable: true,
-      render: (item) => (
-        <div>
-          <button
-            onClick={() => {
-              setSelectedMessage(item)
-              if (!item.visibility) {
-                // mark as read
-                setMessages(messages.map((m) => (m.id === item.id ? { ...m, visibility: true } : m)))
-              }
-            }}
-            className="font-bold text-[#2A2E1F] hover:text-[#7A8C3C] text-left transition-colors"
-          >
-            {item.fullName}
-          </button>
-          {item.subject && (
-            <p className="text-[11px] text-[#6b6b55] truncate max-w-xs">{item.subject}</p>
-          )}
-        </div>
-      ),
+      render: (item) => {
+        const badge = item.topic ? TOPIC_BADGE[item.topic] : null
+        return (
+          <div>
+            <div className="flex items-center gap-2">
+              {!item.visibility && (
+                <span className="h-2 w-2 shrink-0 rounded-full bg-[#d92d52]" title="Unread" />
+              )}
+              <button
+                type="button"
+                onClick={() => openMessage(item)}
+                className="text-left font-bold text-[#141c16] hover:text-[#1e7a38] transition-colors"
+              >
+                {item.fullName}
+              </button>
+              {badge && (
+                <span className={`rounded px-1.5 py-0.5 text-[10px] font-semibold ${badge.cls}`}>
+                  {badge.label}
+                </span>
+              )}
+            </div>
+            {item.subject && (
+              <p className="mt-0.5 max-w-xs truncate text-[11px] text-[#68736a]">{item.subject}</p>
+            )}
+          </div>
+        )
+      },
     },
     {
       key: 'phone',
-      label: 'Phone',
+      label: 'Phone / WA',
       sortable: true,
       render: (item) => (
-        <a
-          href={`tel:${item.phone}`}
-          className="font-mono text-xs text-[#555d3a] hover:underline"
-        >
-          {item.phone}
-        </a>
+        <span className="font-mono text-xs text-[#434d45]">{item.phone}</span>
       ),
     },
     {
@@ -75,62 +99,96 @@ export default function ContactUsInquiriesPage() {
       label: 'Email',
       sortable: true,
       render: (item) => (
-        <a
-          href={`mailto:${item.email}`}
-          className="text-xs text-[#7A8C3C] hover:underline"
-        >
+        <a href={`mailto:${item.email}`} className="text-xs text-[#1e7a38] hover:underline">
           {item.email}
         </a>
       ),
     },
     {
       key: 'createTime',
-      label: 'Create Time',
+      label: 'Received',
       sortable: true,
-      render: (item) => <span className="text-[#6b6b55] whitespace-nowrap">{item.createTime}</span>,
+      render: (item) => (
+        <span className="whitespace-nowrap font-mono text-[11px] text-[#68736a]">
+          {item.createTime}
+        </span>
+      ),
     },
   ]
 
-  const handleToggleVisibility = (item: ContactUsItem) => {
-    // Toggles read/unread status
-    setMessages(
-      messages.map((m) => (m.id === item.id ? { ...m, visibility: !m.visibility } : m))
-    )
+  const handleToggleRead = (item: ContactUsItem) => {
+    if (!perm.canToggleVisibility) return
+    const nextRead = !item.visibility
+    setMessages(messages.map((m) => (m.id === item.id ? { ...m, visibility: nextRead } : m)))
+    showToast(`Marked message from ${item.fullName} as ${nextRead ? 'Read' : 'Unread'}.`, 'info')
   }
 
-  const handleDelete = (item: ContactUsItem) => {
-    if (window.confirm(`Delete inquiry from "${item.fullName}"?`)) {
-      setMessages(messages.filter((m) => m.id !== item.id))
-      if (selectedMessage?.id === item.id) setSelectedMessage(null)
-    }
+  const confirmDelete = () => {
+    if (!deletingMessage) return
+    setMessages(messages.filter((m) => m.id !== deletingMessage.id))
+    if (selectedMessage?.id === deletingMessage.id) setSelectedMessage(null)
+    appendActivityLog({
+      action: 'Deleted Contact Inquiry',
+      module: 'Contact Inquiries',
+      status: 'warning',
+      details: `Removed inquiry from ${deletingMessage.fullName}.`,
+    })
+    showToast(`Deleted inquiry from ${deletingMessage.fullName}.`, 'info')
+    setDeletingMessage(null)
   }
+
+  const unreadCount = messages.filter((m) => !m.visibility).length
 
   return (
     <div className="space-y-6">
-      {/* Header */}
+      <ReadOnlyNotice perm={perm} />
+
       <div>
-        <h2 className="font-serif text-2xl font-bold text-[#2A2E1F]">Contact Us Inquiries</h2>
-        <p className="text-xs text-[#6b6b55] mt-1">
-          Review incoming messages, partnership inquiries, and customer feedback submitted via public contact form.
+        <h2 className="font-serif text-2xl font-bold text-[#141c16]">Contact Us Inquiries</h2>
+        <p className="mt-1 text-xs text-[#68736a]">
+          Pesan yang dikirim pengunjung dari halaman publik <code>/contact</code> otomatis tercatat di sini dan dapat dibalas via WhatsApp atau Email.
         </p>
       </div>
 
       <DataTable
-        data={messages}
+        data={filteredMessages}
         columns={columns}
-        searchPlaceholder="Search by name, email, or phone..."
-        searchKey="fullName"
-        onToggleVisibility={handleToggleVisibility}
-        onDelete={handleDelete}
+        searchPlaceholder="Search by name, company, email, phone, or subject..."
+        visibilityColumnLabel="Status"
+        visibilityLabels={{ active: 'Read', hidden: 'Unread' }}
+        onToggleVisibility={perm.canToggleVisibility ? handleToggleRead : undefined}
+        onDelete={perm.canDelete ? (item) => setDeletingMessage(item) : undefined}
+        headerAction={
+          <div className="flex items-center gap-1 rounded border border-[#cdd8c9] bg-[#f7f9f5] p-0.5">
+            {(
+              [
+                { id: 'all', label: `All (${messages.length})` },
+                { id: 'unread', label: `Unread (${unreadCount})` },
+                { id: 'read', label: `Read (${messages.length - unreadCount})` },
+              ] as const
+            ).map((opt) => (
+              <button
+                key={opt.id}
+                type="button"
+                onClick={() => setFilterMode(opt.id)}
+                className={`rounded px-2.5 py-1 text-[11px] font-semibold transition-colors ${
+                  filterMode === opt.id
+                    ? opt.id === 'unread'
+                      ? 'bg-[#d92d52] text-white'
+                      : 'bg-[#1e7a38] text-white'
+                    : 'text-[#434d45] hover:text-[#141c16]'
+                }`}
+              >
+                {opt.label}
+              </button>
+            ))}
+          </div>
+        }
         extraActions={(item) => (
           <button
-            onClick={() => {
-              setSelectedMessage(item)
-              if (!item.visibility) {
-                setMessages(messages.map((m) => (m.id === item.id ? { ...m, visibility: true } : m)))
-              }
-            }}
-            className="rounded p-1.5 text-[#7A8C3C] hover:bg-[#eef0e6]"
+            type="button"
+            onClick={() => openMessage(item)}
+            className="rounded p-1.5 text-[#1e7a38] hover:bg-[#e8f4eb]"
             title="Read full message"
           >
             <MessageSquare size={14} />
@@ -143,26 +201,23 @@ export default function ContactUsInquiriesPage() {
         isOpen={Boolean(selectedMessage)}
         onClose={() => setSelectedMessage(null)}
         title={selectedMessage?.fullName || 'Contact Inquiry'}
-        subtitle={`Submitted on ${selectedMessage?.createTime}`}
+        subtitle={`Submitted on ${selectedMessage?.createTime}${selectedMessage?.company ? ` · ${selectedMessage.company}` : ''}`}
       >
         {selectedMessage && (
           <div className="space-y-4">
-            <div className="grid grid-cols-2 gap-4 rounded bg-[#F8F9F4] p-4 border border-[#dde0cc] text-xs">
+            <div className="grid grid-cols-1 gap-4 rounded border border-[#e1e8de] bg-[#f7f9f5] p-4 text-xs sm:grid-cols-2">
               <div>
-                <span className="text-[#6b6b55] block">Sender Email</span>
+                <span className="block text-[#68736a]">Sender Email</span>
                 <a
                   href={`mailto:${selectedMessage.email}`}
-                  className="font-bold text-[#7A8C3C] hover:underline"
+                  className="font-bold text-[#1e7a38] hover:underline"
                 >
                   {selectedMessage.email}
                 </a>
               </div>
               <div>
-                <span className="text-[#6b6b55] block">Telephone</span>
-                <a
-                  href={`tel:${selectedMessage.phone}`}
-                  className="font-mono text-[#2A2E1F]"
-                >
+                <span className="block text-[#68736a]">Phone / WhatsApp</span>
+                <a href={`tel:${selectedMessage.phone}`} className="font-mono text-[#141c16]">
                   {selectedMessage.phone}
                 </a>
               </div>
@@ -170,56 +225,74 @@ export default function ContactUsInquiriesPage() {
 
             {selectedMessage.subject && (
               <div>
-                <span className="text-xs font-bold text-[#3a3a2e] uppercase tracking-wider block mb-1">
+                <span className="mb-1 block text-xs font-bold uppercase tracking-wider text-[#26332a]">
                   Subject
                 </span>
-                <p className="text-sm font-semibold text-[#2A2E1F]">
-                  {selectedMessage.subject}
-                </p>
+                <p className="text-sm font-semibold text-[#141c16]">{selectedMessage.subject}</p>
               </div>
             )}
 
             <div>
-              <span className="text-xs font-bold text-[#3a3a2e] uppercase tracking-wider block mb-1">
+              <span className="mb-1 block text-xs font-bold uppercase tracking-wider text-[#26332a]">
                 Inquiry Message
               </span>
-              <div className="rounded border border-[#dde0cc] bg-white p-4 text-xs text-[#2A2E1F] leading-relaxed whitespace-pre-line">
+              <div className="whitespace-pre-line rounded border border-[#dce4da] bg-white p-4 text-xs leading-relaxed text-[#141c16]">
                 {selectedMessage.message}
               </div>
             </div>
 
-            <div className="border-t border-[#dde0cc] pt-4 flex items-center justify-between">
-              <button
-                type="button"
-                onClick={() => {
-                  handleToggleVisibility(selectedMessage)
-                  setSelectedMessage({ ...selectedMessage, visibility: !selectedMessage.visibility })
-                }}
-                className="text-xs font-semibold text-[#555d3a] hover:underline"
-              >
-                Mark as {selectedMessage.visibility ? 'Unread' : 'Read'}
-              </button>
+            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#e5ebe3] pt-4">
+              {perm.canToggleVisibility && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    handleToggleRead(selectedMessage)
+                    setSelectedMessage({
+                      ...selectedMessage,
+                      visibility: !selectedMessage.visibility,
+                    })
+                  }}
+                  className="text-xs font-semibold text-[#434d45] hover:text-[#1e7a38] hover:underline"
+                >
+                  Mark as {selectedMessage.visibility ? 'Unread' : 'Read'}
+                </button>
+              )}
 
-              <div className="flex gap-2">
+              <div className="flex flex-wrap gap-2">
                 <a
-                  href={`mailto:${selectedMessage.email}?subject=RE: ${encodeURIComponent(selectedMessage.subject || 'Inquiry Halla Mohana')}`}
-                  className="flex items-center gap-1.5 rounded-sm bg-[#7A8C3C] px-4 py-2 text-xs font-semibold text-white hover:bg-[#B5B847] hover:text-[#181914]"
+                  href={`https://wa.me/${selectedMessage.phone.replace(/\D/g, '')}?text=${encodeURIComponent(
+                    `Halo ${selectedMessage.fullName}, terima kasih telah menghubungi PT Halla Mohana terkait "${selectedMessage.subject || 'pertanyaan Anda'}".`
+                  )}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="flex items-center gap-1.5 rounded bg-[#1e7a38] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[#145627]"
+                >
+                  <MessageCircle size={13} />
+                  <span>Reply via WhatsApp</span>
+                </a>
+                <a
+                  href={`mailto:${selectedMessage.email}?subject=RE: ${encodeURIComponent(
+                    selectedMessage.subject || 'Inquiry PT Halla Mohana'
+                  )}`}
+                  className="flex items-center gap-1.5 rounded border border-[#1e7a38] bg-white px-3.5 py-2 text-xs font-semibold text-[#145627] hover:bg-[#e8f4eb]"
                 >
                   <Mail size={13} />
                   <span>Reply via Email</span>
                 </a>
-                <button
-                  type="button"
-                  onClick={() => setSelectedMessage(null)}
-                  className="rounded-sm border border-[#dde0cc] px-4 py-2 text-xs font-semibold text-[#6b6b55] hover:bg-[#eef0e6]"
-                >
-                  Close
-                </button>
               </div>
             </div>
           </div>
         )}
       </ModalDialog>
+
+      <ConfirmDialog
+        isOpen={Boolean(deletingMessage)}
+        title="Delete Contact Inquiry?"
+        message={`Permanently delete inquiry from "${deletingMessage?.fullName}"?`}
+        confirmLabel="Delete"
+        onConfirm={confirmDelete}
+        onCancel={() => setDeletingMessage(null)}
+      />
     </div>
   )
 }

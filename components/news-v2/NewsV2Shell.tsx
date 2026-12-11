@@ -10,9 +10,12 @@ import type { HomeLanguage } from '@/lib/home-copy'
 import { homeV1Data } from '@/lib/home-v1-data'
 import {
   newsV2Data,
+  type NewsArticleItem,
   type NewsCategoryId,
   type NewsSortId,
 } from '@/lib/news-v2-data'
+import { initialNews, useCMSState } from '@/lib/cms-store'
+import type { NewsItem } from '@/lib/cms-types'
 import { FooterV1Section } from '@/components/home-v1/FooterV1Section'
 import '../home-v1/home-v1.css'
 import './news-v2.css'
@@ -45,6 +48,91 @@ export function NewsV2Shell({
   const articleHref = (slug: string) =>
     language === 'id' ? `/news/${slug}?lang=id` : `/news/${slug}`
 
+  const [cmsNews, , newsHydrated] = useCMSState<NewsItem[]>('news', initialNews)
+
+  const liveArticles: NewsArticleItem[] = useMemo(() => {
+    if (!newsHydrated) return content.articles
+
+    const categoryLabelMap: Record<Exclude<NewsCategoryId, 'all'>, string> =
+      language === 'id'
+        ? {
+            corporate: 'Korporasi',
+            pekanbaruxchange: 'PekanbaruXchange',
+            'fox-hotel': 'FOX Hotel',
+          }
+        : {
+            corporate: 'Corporate',
+            pekanbaruxchange: 'PekanbaruXchange',
+            'fox-hotel': 'FOX Hotel',
+          }
+
+    const staticBySlug = new Map(content.articles.map((a) => [a.slug, a]))
+    const initialBySlug = new Map(initialNews.map((n) => [n.url, n]))
+
+    const mapped: NewsArticleItem[] = []
+    for (const item of cmsNews) {
+      if (!item.visibility) continue
+      const staticMatch = staticBySlug.get(item.url)
+      const initialMatch = initialBySlug.get(item.url)
+      const isUnmodifiedDefault =
+        staticMatch &&
+        initialMatch &&
+        item.title === initialMatch.title &&
+        item.excerpt === initialMatch.excerpt &&
+        item.thumbnail === initialMatch.thumbnail &&
+        item.date === initialMatch.date
+
+      if (isUnmodifiedDefault && staticMatch) {
+        mapped.push(staticMatch)
+        continue
+      }
+
+      const cat: Exclude<NewsCategoryId, 'all'> =
+        item.category === 'pekanbaruxchange' || item.category === 'fox-hotel'
+          ? item.category
+          : 'corporate'
+
+      const plainBody = item.description
+        .replace(/<[^>]+>/g, '\n')
+        .split('\n')
+        .map((s) => s.trim())
+        .filter(Boolean)
+
+      const formatDate = (iso: string, short = false) => {
+        const parsed = Date.parse(iso)
+        if (Number.isNaN(parsed)) return iso
+        return new Date(parsed).toLocaleDateString(language === 'id' ? 'id-ID' : 'en-US', {
+          day: 'numeric',
+          month: short ? 'short' : 'long',
+          year: 'numeric',
+        })
+      }
+
+      mapped.push({
+        slug: item.url,
+        category: cat,
+        categoryLabel: categoryLabelMap[cat],
+        isoDate: item.date,
+        dateDisplay: formatDate(item.date, false),
+        dateShort: formatDate(item.date, true),
+        location: item.location || 'Pekanbaru',
+        readTime: language === 'id' ? '3 menit baca' : '3 min read',
+        title: item.title,
+        excerpt: item.excerpt,
+        image: item.thumbnail,
+        imageAlt: item.title,
+        imageWidth: 1400,
+        imageHeight: 900,
+        paragraphs: plainBody.length > 0 ? plainBody : [item.excerpt],
+        wbsCallout: staticMatch?.wbsCallout,
+        quoteBlock: staticMatch?.quoteBlock,
+        closingNote: staticMatch?.closingNote,
+        relatedPropertyLink: staticMatch?.relatedPropertyLink,
+      })
+    }
+    return mapped
+  }, [cmsNews, content.articles, language, newsHydrated])
+
   useEffect(() => {
     setActiveCategory(initialCategory)
     setActiveSort(initialSort)
@@ -52,22 +140,22 @@ export function NewsV2Shell({
 
   const categoryCounts = useMemo(() => {
     const counts: Record<NewsCategoryId, number> = {
-      all: content.articles.length,
+      all: liveArticles.length,
       corporate: 0,
       pekanbaruxchange: 0,
       'fox-hotel': 0,
     }
-    for (const article of content.articles) {
+    for (const article of liveArticles) {
       counts[article.category] += 1
     }
     return counts
-  }, [content.articles])
+  }, [liveArticles])
 
   const sortedArticles = useMemo(() => {
     const subset =
       activeCategory === 'all'
-        ? [...content.articles]
-        : content.articles.filter((article) => article.category === activeCategory)
+        ? [...liveArticles]
+        : liveArticles.filter((article) => article.category === activeCategory)
 
     if (activeSort === 'oldest') {
       subset.sort((a, b) => a.isoDate.localeCompare(b.isoDate))
@@ -77,7 +165,7 @@ export function NewsV2Shell({
       subset.sort((a, b) => b.isoDate.localeCompare(a.isoDate))
     }
     return subset
-  }, [activeCategory, activeSort, content.articles])
+  }, [activeCategory, activeSort, liveArticles])
 
   const [featuredArticle, ...listArticles] = sortedArticles
 

@@ -1,46 +1,115 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
-import { usePathname } from 'next/navigation'
+import { usePathname, useRouter } from 'next/navigation'
 import {
   Bell,
   Search,
   ExternalLink,
   User,
   Shield,
-  CheckCircle2,
-  AlertCircle,
+  Mail,
+  Briefcase,
   X,
+  Menu,
+  ArrowRight,
+  ChevronDown,
 } from 'lucide-react'
-import { initialUserProfile } from '@/lib/cms-store'
+import {
+  initialApplicants,
+  initialCareers,
+  initialContactUs,
+  initialGeneralConfig,
+  initialNews,
+  initialProjects,
+  initialUserProfile,
+  useActiveCMSRole,
+  useCMSState,
+} from '@/lib/cms-store'
+import type {
+  CareerApplicant,
+  CareerItem,
+  ContactUsItem,
+  GeneralConfig,
+  NewsItem,
+  ProjectItem,
+  UserProfile,
+} from '@/lib/cms-types'
+import { useToast } from './toast-context'
 
-interface HeaderNotification {
-  id: string
-  title: string
-  time: string
-  type: 'info' | 'success' | 'alert'
-  read: boolean
+interface AdminHeaderProps {
+  onOpenMobileMenu?: () => void
 }
 
-const mockNotifications: HeaderNotification[] = [
-  { id: '1', title: 'New partnership inquiry from Robert Tan (Contact Us)', time: '10m ago', type: 'alert', read: false },
-  { id: '2', title: 'New applicant for Front Office Manager: Yusuf Maulana', time: '1h ago', type: 'info', read: false },
-  { id: '3', title: 'General configuration synchronized successfully', time: '2h ago', type: 'success', read: true },
+const MODULE_SHORTCUTS = [
+  { label: 'Dashboard Overview', href: '/admin', type: 'Module' },
+  { label: 'General Configuration & WhatsApp', href: '/admin/general-config', type: 'Module' },
+  { label: 'User & Role Administration', href: '/admin/users', type: 'Module' },
+  { label: 'Page Navigation', href: '/admin/pages', type: 'Module' },
+  { label: 'Media Library', href: '/admin/media', type: 'Module' },
+  { label: 'Banner Management', href: '/admin/banners', type: 'Module' },
+  { label: 'News Management', href: '/admin/news', type: 'Module' },
+  { label: 'Corporate Information', href: '/admin/corporate-info', type: 'Module' },
+  { label: 'Manage Project', href: '/admin/projects', type: 'Module' },
+  { label: 'Contact Us Inquiries', href: '/admin/contact-us', type: 'Module' },
+  { label: 'Manage Gallery', href: '/admin/gallery', type: 'Module' },
+  { label: 'Manage Career (FOX Hotel & Mall)', href: '/admin/career', type: 'Module' },
 ]
 
-export default function AdminHeader() {
+export default function AdminHeader({ onOpenMobileMenu }: AdminHeaderProps) {
   const pathname = usePathname()
-  const [showNotif, setShowNotif] = useState(false)
-  const [notifications, setNotifications] = useState(mockNotifications)
-  const [showProfileMenu, setShowProfileMenu] = useState(false)
+  const router = useRouter()
+  const { showToast } = useToast()
 
-  // Map path to title
+  const [profile] = useCMSState<UserProfile>('user_profile', initialUserProfile)
+  const [config] = useCMSState<GeneralConfig>('general_config', initialGeneralConfig)
+  const [contactUs] = useCMSState<ContactUsItem[]>('contact_us', initialContactUs)
+  const [applicants] = useCMSState<CareerApplicant[]>('applicants', initialApplicants)
+  const [news] = useCMSState<NewsItem[]>('news', initialNews)
+  const [careers] = useCMSState<CareerItem[]>('careers', initialCareers)
+  const [projects] = useCMSState<ProjectItem[]>('projects', initialProjects)
+
+  const { roles, activeRoleName, setActiveRoleName } = useActiveCMSRole()
+
+  const [searchQuery, setSearchQuery] = useState('')
+  const [searchFocused, setSearchFocused] = useState(false)
+  const [showNotif, setShowNotif] = useState(false)
+  const [showProfileMenu, setShowProfileMenu] = useState(false)
+  const [showRoleMenu, setShowRoleMenu] = useState(false)
+
+  const headerRef = useRef<HTMLElement>(null)
+
+  useEffect(() => {
+    const onPointerDown = (e: MouseEvent) => {
+      if (headerRef.current && !headerRef.current.contains(e.target as Node)) {
+        setShowNotif(false)
+        setShowProfileMenu(false)
+        setShowRoleMenu(false)
+        setSearchFocused(false)
+      }
+    }
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setShowNotif(false)
+        setShowProfileMenu(false)
+        setShowRoleMenu(false)
+        setSearchFocused(false)
+      }
+    }
+    document.addEventListener('mousedown', onPointerDown)
+    document.addEventListener('keydown', onKeyDown)
+    return () => {
+      document.removeEventListener('mousedown', onPointerDown)
+      document.removeEventListener('keydown', onKeyDown)
+    }
+  }, [])
+
   const getPageTitle = () => {
     if (pathname === '/admin') return 'Dashboard Overview'
     if (pathname.includes('/general-config')) return 'General Configuration'
     if (pathname.includes('/users')) return 'User & Role Administration'
-    if (pathname.includes('/pages')) return 'Page Administration'
+    if (pathname.includes('/pages')) return 'Page Navigation'
     if (pathname.includes('/media')) return 'Media Library'
     if (pathname.includes('/banners')) return 'Banner Management'
     if (pathname.includes('/news')) return 'News Management'
@@ -52,145 +121,357 @@ export default function AdminHeader() {
     return 'CMS Administration'
   }
 
-  const unreadCount = notifications.filter((n) => !n.read).length
+  const searchResults = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase()
+    if (!q) return []
+    const hits: { label: string; sub: string; href: string }[] = []
+
+    for (const mod of MODULE_SHORTCUTS) {
+      if (mod.label.toLowerCase().includes(q)) {
+        hits.push({ label: mod.label, sub: 'CMS Module', href: mod.href })
+      }
+    }
+    for (const item of news) {
+      if (item.title.toLowerCase().includes(q) || item.url.toLowerCase().includes(q)) {
+        hits.push({ label: item.title, sub: 'News Article', href: '/admin/news' })
+      }
+    }
+    for (const job of careers) {
+      if (job.title.toLowerCase().includes(q) || job.unit.toLowerCase().includes(q)) {
+        hits.push({
+          label: job.title,
+          sub: job.unit === 'fox-hotel' ? 'Career · FOX Hotel' : 'Career · PekanbaruXchange',
+          href: '/admin/career',
+        })
+      }
+    }
+    for (const proj of projects) {
+      if (proj.title.toLowerCase().includes(q)) {
+        hits.push({ label: proj.title, sub: 'Project', href: '/admin/projects' })
+      }
+    }
+    for (const msg of contactUs) {
+      if (
+        msg.fullName.toLowerCase().includes(q) ||
+        (msg.subject || '').toLowerCase().includes(q)
+      ) {
+        hits.push({ label: `${msg.fullName} — ${msg.subject || 'Inquiry'}`, sub: 'Contact Us', href: '/admin/contact-us' })
+      }
+    }
+
+    return hits.slice(0, 8)
+  }, [searchQuery, news, careers, projects, contactUs])
+
+  const liveNotifications = useMemo(() => {
+    const unreadContacts = contactUs
+      .filter((c) => !c.visibility)
+      .slice(0, 4)
+      .map((c) => ({
+        id: `notif-msg-${c.id}`,
+        title: `Unread inquiry from ${c.fullName}`,
+        subtitle: c.subject || c.message,
+        time: c.createTime,
+        href: '/admin/contact-us',
+        kind: 'contact' as const,
+      }))
+
+    const pendingApps = applicants
+      .filter((a) => a.status === 'Pending')
+      .slice(0, 3)
+      .map((a) => ({
+        id: `notif-app-${a.id}`,
+        title: `New applicant: ${a.fullName}`,
+        subtitle: a.jobTitle,
+        time: a.submittedAt,
+        href: '/admin/career',
+        kind: 'career' as const,
+      }))
+
+    return [...unreadContacts, ...pendingApps]
+  }, [contactUs, applicants])
+
+  const unreadCount = liveNotifications.length
 
   return (
-    <header className="relative z-30 flex h-20 items-center justify-between border-b border-[#dde0cc] bg-[#F8F9F4] px-8 shadow-xs">
-      {/* Left: Breadcrumb & Title */}
-      <div className="flex flex-col">
-        <div className="flex items-center gap-2 text-xs text-[#7A8C3C] font-medium uppercase tracking-wider">
-          <span>Portal</span>
-          <span>/</span>
-          <span className="text-[#3a3a2e]">{getPageTitle()}</span>
+    <header
+      ref={headerRef}
+      className="relative z-30 flex h-18 items-center justify-between gap-3 border-b border-[#e1e8de] bg-white px-4 shadow-xs lg:px-6"
+    >
+      {/* Left: Mobile Trigger + Breadcrumb & Title */}
+      <div className="flex items-center gap-3 min-w-0">
+        <button
+          type="button"
+          onClick={onOpenMobileMenu}
+          className="flex h-9 w-9 shrink-0 items-center justify-center rounded border border-[#cdd8c9] bg-[#f7f9f5] text-[#141c16] hover:border-[#1e7a38] lg:hidden"
+          aria-label="Open CMS menu"
+        >
+          <Menu size={17} />
+        </button>
+
+        <div className="flex flex-col min-w-0">
+          <div className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider text-[#1e7a38]">
+            <span>Portal</span>
+            <span className="text-[#d92d52]">/</span>
+            <span className="truncate text-[#68736a]">{getPageTitle()}</span>
+          </div>
+          <h1 className="truncate font-serif text-lg font-bold leading-tight text-[#141c16] xl:text-xl">
+            {getPageTitle()}
+          </h1>
         </div>
-        <h1 className="font-serif text-2xl font-bold text-[#2A2E1F] leading-tight">
-          {getPageTitle()}
-        </h1>
       </div>
 
       {/* Right Controls */}
-      <div className="flex items-center gap-4">
-        {/* Search */}
+      <div className="flex shrink-0 items-center gap-2">
+        {/* Functional Quick Search */}
         <div className="relative hidden md:block">
-          <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-[#7A8C3C]" />
+          <Search
+            size={14}
+            className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[#1e7a38]"
+          />
           <input
             type="text"
-            placeholder="Quick search in CMS..."
-            className="h-9 w-64 rounded-sm border border-[#dde0cc] bg-white pl-9 pr-3 text-xs text-[#3a3a2e] placeholder-[#9b9f88] focus:border-[#7A8C3C] focus:outline-none transition-colors"
+            value={searchQuery}
+            onFocus={() => setSearchFocused(true)}
+            onChange={(e) => {
+              setSearchQuery(e.target.value)
+              setSearchFocused(true)
+            }}
+            placeholder="Quick search..."
+            className="h-9 w-44 rounded border border-[#cdd8c9] bg-[#f7f9f5] pl-8 pr-7 text-xs text-[#141c16] placeholder-[#68736a] focus:border-[#1e7a38] focus:bg-white focus:outline-none transition-all xl:w-52"
           />
+          {searchQuery && (
+            <button
+              type="button"
+              onClick={() => setSearchQuery('')}
+              className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[#68736a] hover:text-[#141c16]"
+              aria-label="Clear quick search"
+            >
+              <X size={13} />
+            </button>
+          )}
+
+          {searchFocused && searchQuery.trim().length > 0 && (
+            <div className="absolute right-0 top-11 z-50 w-80 overflow-hidden rounded border border-[#dce4da] bg-white shadow-xl">
+              {searchResults.length > 0 ? (
+                <div className="divide-y divide-[#eef2ec] max-h-72 overflow-y-auto">
+                  {searchResults.map((hit, i) => (
+                    <button
+                      key={`${hit.href}-${i}`}
+                      type="button"
+                      onClick={() => {
+                        setSearchQuery('')
+                        setSearchFocused(false)
+                        router.push(hit.href)
+                      }}
+                      className="flex w-full items-center justify-between gap-2 px-3.5 py-2.5 text-left hover:bg-[#f7f9f5] transition-colors"
+                    >
+                      <div className="min-w-0">
+                        <p className="truncate text-xs font-semibold text-[#141c16]">{hit.label}</p>
+                        <p className="text-[10px] font-medium uppercase tracking-wider text-[#1e7a38]">
+                          {hit.sub}
+                        </p>
+                      </div>
+                      <ArrowRight size={13} className="shrink-0 text-[#68736a]" />
+                    </button>
+                  ))}
+                </div>
+              ) : (
+                <div className="p-4 text-center text-xs text-[#68736a]">
+                  No matching CMS module or record found.
+                </div>
+              )}
+            </div>
+          )}
         </div>
 
-        {/* Status Pill */}
-        <div className="hidden sm:flex items-center gap-1.5 rounded-full border border-[#d2d7bc] bg-white px-3 py-1 text-xs text-[#555d3a]">
-          <span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
-          <span className="font-medium">System Online</span>
+        {/* Simulated Role Switcher */}
+        <div className="relative hidden sm:block">
+          <button
+            type="button"
+            onClick={() => {
+              setShowRoleMenu((v) => !v)
+              setShowNotif(false)
+              setShowProfileMenu(false)
+            }}
+            className="flex h-9 items-center gap-1.5 rounded border border-[#cdd8c9] bg-[#f7f9f5] px-2.5 text-xs font-semibold text-[#145627] hover:border-[#1e7a38] hover:bg-white transition-colors"
+            title="Switch simulated CMS role to test permissions"
+          >
+            <Shield size={13} className="shrink-0 text-[#1e7a38]" />
+            <span className="max-w-40 truncate whitespace-nowrap">{activeRoleName}</span>
+            <ChevronDown size={13} className="shrink-0 text-[#68736a]" />
+          </button>
+
+          {showRoleMenu && (
+            <div className="absolute right-0 top-11 z-50 w-60 rounded border border-[#dce4da] bg-white p-1.5 shadow-xl">
+              <div className="border-b border-[#eef2ec] px-2.5 py-1.5 text-[10px] font-bold uppercase tracking-wider text-[#68736a]">
+                Simulasi Role Akses
+              </div>
+              {roles.map((r) => {
+                const isSelected = r.name === activeRoleName
+                return (
+                  <button
+                    key={r.id}
+                    type="button"
+                    onClick={() => {
+                      setActiveRoleName(r.name)
+                      setShowRoleMenu(false)
+                      showToast(`Active CMS role switched to ${r.name}`, 'info')
+                    }}
+                    className={`mt-0.5 flex w-full flex-col rounded px-2.5 py-2 text-left transition-colors ${
+                      isSelected
+                        ? 'bg-[#e8f4eb] text-[#145627]'
+                        : 'text-[#141c16] hover:bg-[#f7f9f5]'
+                    }`}
+                  >
+                    <span className="text-xs font-semibold">{r.name}</span>
+                    <span className="line-clamp-1 text-[10px] text-[#68736a]">
+                      {r.description}
+                    </span>
+                  </button>
+                )
+              })}
+            </div>
+          )}
         </div>
 
-        {/* Quick Link to Public Site */}
+        {/* Site Status Pill */}
+        <div
+          className={`hidden xl:flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 py-1 text-[11px] font-semibold ${
+            config.status === 'active'
+              ? 'border-[#c5decb] bg-[#f4fbf6] text-[#145627]'
+              : 'border-[#f4c7d0] bg-[#fdf1f3] text-[#b01e3f]'
+          }`}
+        >
+          <span
+            className={`h-2 w-2 rounded-full ${
+              config.status === 'active' ? 'bg-[#1e7a38]' : 'bg-[#d92d52]'
+            }`}
+          />
+          <span>{config.status === 'active' ? 'Live Sync' : 'Maintenance'}</span>
+        </div>
+
+        {/* Preview Public Site */}
         <Link
           href="/"
           target="_blank"
-          className="flex h-9 items-center gap-1.5 rounded-sm border border-[#7A8C3C] bg-white px-3 text-xs font-semibold text-[#7A8C3C] hover:bg-[#7A8C3C] hover:text-white transition-all shadow-xs"
+          className="flex h-9 items-center gap-1.5 rounded border border-[#1e7a38] bg-white px-3 text-xs font-semibold text-[#1e7a38] hover:bg-[#1e7a38] hover:text-white transition-all"
         >
           <ExternalLink size={13} />
           <span className="hidden sm:inline">Website</span>
         </Link>
 
-        {/* Notifications Popover */}
+        {/* Live Notifications Popover */}
         <div className="relative">
           <button
-            onClick={() => setShowNotif(!showNotif)}
-            className="relative flex h-9 w-9 items-center justify-center rounded-sm border border-[#dde0cc] bg-white text-[#3a3a2e] hover:border-[#7A8C3C] hover:text-[#7A8C3C] transition-colors"
-            title="Notifications"
+            type="button"
+            onClick={() => {
+              setShowNotif((v) => !v)
+              setShowProfileMenu(false)
+              setShowRoleMenu(false)
+            }}
+            className="relative flex h-9 w-9 items-center justify-center rounded border border-[#cdd8c9] bg-white text-[#141c16] hover:border-[#1e7a38] hover:text-[#1e7a38] transition-colors"
+            title="Live Notifications"
           >
             <Bell size={16} />
             {unreadCount > 0 && (
-              <span className="absolute -top-1 -right-1 flex h-4 w-4 items-center justify-center rounded-full bg-[#B5B847] text-[10px] font-bold text-[#141510]">
+              <span className="absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#d92d52] px-1 text-[10px] font-bold text-white">
                 {unreadCount}
               </span>
             )}
           </button>
 
           {showNotif && (
-            <div className="absolute right-0 top-12 w-80 rounded-sm border border-[#dde0cc] bg-white p-3 shadow-xl z-50">
-              <div className="flex items-center justify-between border-b border-[#dde0cc] pb-2 mb-2">
-                <span className="font-serif text-sm font-semibold text-[#2A2E1F]">Notifications</span>
+            <div className="absolute right-0 top-11 z-50 w-80 rounded border border-[#dce4da] bg-white p-3 shadow-xl">
+              <div className="mb-2 flex items-center justify-between border-b border-[#eef2ec] pb-2">
+                <span className="font-serif text-sm font-bold text-[#141c16]">
+                  Live Activity Alerts ({unreadCount})
+                </span>
                 <button
+                  type="button"
                   onClick={() => setShowNotif(false)}
-                  className="text-gray-400 hover:text-gray-700"
+                  className="text-[#68736a] hover:text-[#141c16]"
                 >
                   <X size={14} />
                 </button>
               </div>
-              <div className="space-y-2 max-h-64 overflow-y-auto">
-                {notifications.map((n) => (
-                  <div
-                    key={n.id}
-                    onClick={() => {
-                      setNotifications(notifications.map(item => item.id === n.id ? { ...item, read: true } : item))
-                    }}
-                    className={`cursor-pointer rounded p-2 text-xs transition-colors ${
-                      n.read ? 'bg-gray-50 text-gray-600' : 'bg-[#F8F9F4] text-[#2A2E1F] font-medium border-l-2 border-[#7A8C3C]'
-                    }`}
-                  >
-                    <div className="flex items-start gap-1.5">
-                      {n.type === 'alert' && <AlertCircle size={13} className="text-amber-600 shrink-0 mt-0.5" />}
-                      {n.type === 'success' && <CheckCircle2 size={13} className="text-emerald-600 shrink-0 mt-0.5" />}
-                      {n.type === 'info' && <Bell size={13} className="text-[#7A8C3C] shrink-0 mt-0.5" />}
-                      <div className="flex-1">
-                        <p>{n.title}</p>
-                        <span className="text-[10px] text-gray-400">{n.time}</span>
+              {liveNotifications.length > 0 ? (
+                <div className="max-h-64 space-y-1.5 overflow-y-auto">
+                  {liveNotifications.map((n) => (
+                    <Link
+                      key={n.id}
+                      href={n.href}
+                      onClick={() => setShowNotif(false)}
+                      className="flex items-start gap-2.5 rounded border-l-2 border-[#d92d52] bg-[#fafcf9] p-2.5 text-xs hover:bg-[#eff6f0] transition-colors"
+                    >
+                      {n.kind === 'contact' ? (
+                        <Mail size={14} className="mt-0.5 shrink-0 text-[#d92d52]" />
+                      ) : (
+                        <Briefcase size={14} className="mt-0.5 shrink-0 text-[#1e7a38]" />
+                      )}
+                      <div className="min-w-0 flex-1">
+                        <p className="font-semibold text-[#141c16]">{n.title}</p>
+                        <p className="truncate text-[11px] text-[#434d45]">{n.subtitle}</p>
+                        <span className="text-[10px] text-[#68736a]">{n.time}</span>
                       </div>
-                    </div>
-                  </div>
-                ))}
-              </div>
+                    </Link>
+                  ))}
+                </div>
+              ) : (
+                <p className="py-6 text-center text-xs text-[#68736a]">
+                  All inquiries and applications are reviewed.
+                </p>
+              )}
             </div>
           )}
         </div>
 
-        {/* User Profile Dropdown */}
+        {/* Synced Profile Dropdown */}
         <div className="relative">
           <button
-            onClick={() => setShowProfileMenu(!showProfileMenu)}
-            className="flex items-center gap-2.5 rounded-sm border border-[#dde0cc] bg-white p-1.5 pr-3 text-left hover:border-[#7A8C3C] transition-colors"
+            type="button"
+            onClick={() => {
+              setShowProfileMenu((v) => !v)
+              setShowNotif(false)
+              setShowRoleMenu(false)
+            }}
+            className="flex items-center gap-2 rounded border border-[#cdd8c9] bg-white p-1 pr-2.5 text-left hover:border-[#1e7a38] transition-colors"
           >
             <img
-              src={initialUserProfile.avatar}
-              alt="Avatar"
-              className="h-7 w-7 rounded-full object-cover border border-[#dde0cc]"
+              src={profile.avatar}
+              alt={profile.fullName}
+              className="h-7 w-7 rounded-full border border-[#d6e0d4] object-cover"
             />
-            <div className="hidden lg:flex flex-col">
-              <span className="text-xs font-semibold text-[#2A2E1F] leading-tight">
-                {initialUserProfile.fullName}
+            <div className="hidden flex-col lg:flex">
+              <span className="text-xs font-semibold leading-tight text-[#141c16]">
+                {profile.fullName}
               </span>
-              <span className="text-[10px] text-[#7A8C3C]">
-                {initialUserProfile.role}
+              <span className="text-[10px] font-medium text-[#1e7a38]">
+                {activeRoleName}
               </span>
             </div>
           </button>
 
           {showProfileMenu && (
-            <div className="absolute right-0 top-12 w-56 rounded-sm border border-[#dde0cc] bg-white p-2 shadow-xl z-50">
-              <div className="border-b border-[#dde0cc] pb-2 mb-2 px-2">
-                <p className="text-xs font-bold text-[#2A2E1F]">{initialUserProfile.fullName}</p>
-                <p className="text-[11px] text-[#6b6b55] truncate">{initialUserProfile.email}</p>
+            <div className="absolute right-0 top-11 z-50 w-56 rounded border border-[#dce4da] bg-white p-2 shadow-xl">
+              <div className="mb-2 border-b border-[#eef2ec] px-2 pb-2">
+                <p className="text-xs font-bold text-[#141c16]">{profile.fullName}</p>
+                <p className="truncate text-[11px] text-[#68736a]">{profile.email}</p>
               </div>
               <Link
                 href="/admin/users"
                 onClick={() => setShowProfileMenu(false)}
-                className="flex items-center gap-2 rounded px-2 py-1.5 text-xs text-[#3a3a2e] hover:bg-[#F8F9F4] hover:text-[#7A8C3C]"
+                className="flex items-center gap-2 rounded px-2 py-1.5 text-xs text-[#141c16] hover:bg-[#f7f9f5] hover:text-[#1e7a38]"
               >
                 <User size={14} />
                 <span>My Profile & Settings</span>
               </Link>
               <Link
-                href="/admin/users"
+                href="/admin/general-config"
                 onClick={() => setShowProfileMenu(false)}
-                className="flex items-center gap-2 rounded px-2 py-1.5 text-xs text-[#3a3a2e] hover:bg-[#F8F9F4] hover:text-[#7A8C3C]"
+                className="flex items-center gap-2 rounded px-2 py-1.5 text-xs text-[#141c16] hover:bg-[#f7f9f5] hover:text-[#1e7a38]"
               >
                 <Shield size={14} />
-                <span>Role & Permissions</span>
+                <span>General Config & Backup</span>
               </Link>
             </div>
           )}

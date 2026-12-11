@@ -13,23 +13,97 @@ import {
 import type { HomeLanguage } from '@/lib/home-copy'
 import { homeV1Data } from '@/lib/home-v1-data'
 import { newsV2Data, type NewsArticleItem } from '@/lib/news-v2-data'
+import { initialNews, useCMSState } from '@/lib/cms-store'
+import type { NewsItem } from '@/lib/cms-types'
 import { FooterV1Section } from '@/components/home-v1/FooterV1Section'
 import '../home-v1/home-v1.css'
 import './news-v2.css'
 
 interface NewsArticleShellProps {
   language: HomeLanguage
-  article: NewsArticleItem
+  slug: string
+  initialArticle: NewsArticleItem | null
 }
 
-export function NewsArticleShell({ language, article }: NewsArticleShellProps) {
+export function NewsArticleShell({ language, slug, initialArticle }: NewsArticleShellProps) {
   const [copied, setCopied] = useState(false)
+  const [cmsNews, , newsHydrated] = useCMSState<NewsItem[]>('news', initialNews)
 
   const content = newsV2Data[language]
   const footerData = homeV1Data[language].footer
   const newsHref = language === 'id' ? '/news?lang=id' : '/news'
-  const articleHref = (slug: string) =>
-    language === 'id' ? `/news/${slug}?lang=id` : `/news/${slug}`
+  const articleHref = (nextSlug: string) =>
+    language === 'id' ? `/news/${nextSlug}?lang=id` : `/news/${nextSlug}`
+
+  const cmsMatch = newsHydrated ? cmsNews.find((n) => n.url === slug && n.visibility) : null
+  const initialSeedMatch = initialNews.find((n) => n.url === slug)
+  const isCmsCustomized =
+    Boolean(cmsMatch) &&
+    (!initialSeedMatch ||
+      cmsMatch?.title !== initialSeedMatch.title ||
+      cmsMatch?.description !== initialSeedMatch.description ||
+      cmsMatch?.thumbnail !== initialSeedMatch.thumbnail)
+
+  const categoryLabels =
+    language === 'id'
+      ? { corporate: 'Korporasi', pekanbaruxchange: 'PekanbaruXchange', 'fox-hotel': 'FOX Hotel' }
+      : { corporate: 'Corporate', pekanbaruxchange: 'PekanbaruXchange', 'fox-hotel': 'FOX Hotel' }
+
+  const formatDate = (iso: string, short = false) => {
+    const parsed = Date.parse(iso)
+    if (Number.isNaN(parsed)) return iso
+    return new Date(parsed).toLocaleDateString(language === 'id' ? 'id-ID' : 'en-US', {
+      day: 'numeric',
+      month: short ? 'short' : 'long',
+      year: 'numeric',
+    })
+  }
+
+  const article: NewsArticleItem | null =
+    cmsMatch && (!initialArticle || isCmsCustomized)
+      ? {
+          slug: cmsMatch.url,
+          category: cmsMatch.category || 'corporate',
+          categoryLabel: categoryLabels[cmsMatch.category || 'corporate'],
+          isoDate: cmsMatch.date,
+          dateDisplay: formatDate(cmsMatch.date, false),
+          dateShort: formatDate(cmsMatch.date, true),
+          location: cmsMatch.location || 'Pekanbaru',
+          readTime: language === 'id' ? '3 menit baca' : '3 min read',
+          title: cmsMatch.title,
+          excerpt: cmsMatch.excerpt,
+          image: cmsMatch.thumbnail,
+          imageAlt: cmsMatch.title,
+          imageWidth: 1400,
+          imageHeight: 900,
+          paragraphs: [],
+          wbsCallout: initialArticle?.wbsCallout,
+          quoteBlock: initialArticle?.quoteBlock,
+          closingNote: initialArticle?.closingNote,
+          relatedPropertyLink: initialArticle?.relatedPropertyLink,
+        }
+      : initialArticle
+
+  const customHtmlBody = cmsMatch && (!initialArticle || isCmsCustomized) ? cmsMatch.description : null
+
+  if (!article) {
+    return (
+      <div lang={language} className="hm-home-v1 hm-news-v2">
+        <main className="main-wrapper">
+          <div className="container-main" style={{ padding: '10rem 0 6rem', textAlign: 'center' }}>
+            <h1 className="article-title" style={{ marginBottom: '1rem' }}>
+              {language === 'id' ? 'Artikel Tidak Ditemukan' : 'Article Not Found'}
+            </h1>
+            <Link href={newsHref} className="article-back-link" style={{ justifyContent: 'center' }}>
+              <ArrowLeft size={15} aria-hidden="true" />
+              <span>{content.detail.backToNewsLabel}</span>
+            </Link>
+          </div>
+        </main>
+        <FooterV1Section data={footerData} />
+      </div>
+    )
+  }
 
   const relatedArticles = content.articles.filter((item) => item.slug !== article.slug)
 
@@ -105,9 +179,13 @@ export function NewsArticleShell({ language, article }: NewsArticleShellProps) {
 
               {/* Full Official Press Release Copy */}
               <div className="article-prose">
-                {article.paragraphs.map((paragraph, index) => (
-                  <p key={index}>{paragraph}</p>
-                ))}
+                {customHtmlBody ? (
+                  <div dangerouslySetInnerHTML={{ __html: customHtmlBody }} />
+                ) : (
+                  article.paragraphs.map((paragraph, index) => (
+                    <p key={index}>{paragraph}</p>
+                  ))
+                )}
 
                 {article.quoteBlock && (
                   <div className="article-quote">

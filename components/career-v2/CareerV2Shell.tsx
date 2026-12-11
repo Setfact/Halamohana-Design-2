@@ -4,8 +4,10 @@ import Link from 'next/link'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import {
   ArrowRight,
+  ArrowUpRight,
   Check,
   ChevronDown,
+  MessageCircle,
   Search,
   ShieldCheck,
   X,
@@ -16,10 +18,20 @@ import Lenis from 'lenis'
 import type { HomeLanguage } from '@/lib/home-copy'
 import { homeV1Data } from '@/lib/home-v1-data'
 import {
+  buildCareerWhatsAppUrl,
+  CAREER_HRD_WHATSAPP,
   careerV2Data,
   type CareerDepartmentId,
-  type CareerLocationId,
+  type CareerJobItem,
+  type CareerTargetUnitId,
+  type CareerUnitId,
 } from '@/lib/career-v2-data'
+import {
+  initialCareers,
+  initialGeneralConfig,
+  useCMSState,
+} from '@/lib/cms-store'
+import type { CareerItem, GeneralConfig } from '@/lib/cms-types'
 import { FooterV1Section } from '@/components/home-v1/FooterV1Section'
 import { CareerApplyDialog, type CareerDialogState } from './CareerApplyDialog'
 import '../home-v1/home-v1.css'
@@ -32,10 +44,10 @@ interface CareerV2ShellProps {
 }
 
 export function CareerV2Shell({ language }: CareerV2ShellProps) {
+  const [unit, setUnit] = useState<CareerUnitId>('all')
   const [department, setDepartment] = useState<CareerDepartmentId>('all')
-  const [location, setLocation] = useState<CareerLocationId>('all')
   const [searchQuery, setSearchQuery] = useState('')
-  const [openMenu, setOpenMenu] = useState<'dept' | 'loc' | null>(null)
+  const [openMenu, setOpenMenu] = useState<'unit' | 'dept' | null>(null)
   const [dialogState, setDialogState] = useState<CareerDialogState | null>(null)
 
   const pageRef = useRef<HTMLDivElement>(null)
@@ -47,30 +59,136 @@ export function CareerV2Shell({ language }: CareerV2ShellProps) {
   const footerData = homeV1Data[language].footer
   const homeHref = language === 'id' ? '/?lang=id' : '/'
 
+  const [cmsCareers, , careersHydrated] = useCMSState<CareerItem[]>('careers', initialCareers)
+  const [cmsConfig, , configHydrated] = useCMSState<GeneralConfig>(
+    'general_config',
+    initialGeneralConfig
+  )
+
+  const liveHrdNumbers: Record<CareerTargetUnitId, { number: string; display: string }> = {
+    'fox-hotel': {
+      number:
+        configHydrated && cmsConfig.whatsappContacts?.foxHotel
+          ? cmsConfig.whatsappContacts.foxHotel
+          : CAREER_HRD_WHATSAPP['fox-hotel'].number,
+      display:
+        configHydrated && cmsConfig.whatsappContacts?.foxHotelDisplay
+          ? cmsConfig.whatsappContacts.foxHotelDisplay
+          : CAREER_HRD_WHATSAPP['fox-hotel'].display,
+    },
+    pekanbaruxchange: {
+      number:
+        configHydrated && cmsConfig.whatsappContacts?.pekanbaruXchange
+          ? cmsConfig.whatsappContacts.pekanbaruXchange
+          : CAREER_HRD_WHATSAPP.pekanbaruxchange.number,
+      display:
+        configHydrated && cmsConfig.whatsappContacts?.pekanbaruXchangeDisplay
+          ? cmsConfig.whatsappContacts.pekanbaruXchangeDisplay
+          : CAREER_HRD_WHATSAPP.pekanbaruxchange.display,
+    },
+  }
+
+  const liveJobs: CareerJobItem[] = useMemo(() => {
+    const deptLabelMap: Record<string, string> =
+      language === 'id'
+        ? {
+            operations: 'Operasional',
+            marketing: 'Komersial & Pemasaran',
+            culinary: 'Kuliner & F&B',
+          }
+        : {
+            operations: 'Operations',
+            marketing: 'Commercial & Marketing',
+            culinary: 'Culinary & F&B',
+          }
+
+    if (!careersHydrated) {
+      return content.vacancies.jobs
+    }
+
+    const staticById = new Map(content.vacancies.jobs.map((j) => [j.id, j]))
+
+    return cmsCareers
+      .filter((item) => item.visibility)
+      .map((item) => {
+        const unitKey: CareerTargetUnitId =
+          item.unit === 'pekanbaruxchange' ? 'pekanbaruxchange' : 'fox-hotel'
+        const staticMatch = staticById.get(item.id)
+        const deptKey = (
+          ['operations', 'marketing', 'culinary'].includes(item.department)
+            ? item.department
+            : 'operations'
+        ) as Exclude<CareerDepartmentId, 'all'>
+        const isDefaultUnchanged =
+          staticMatch &&
+          item.title === staticMatch.title &&
+          item.unit === staticMatch.unit &&
+          (item.description || '') === (initialCareers.find((c) => c.id === item.id)?.description || '')
+
+        if (isDefaultUnchanged && staticMatch) {
+          return {
+            ...staticMatch,
+            hrdPhoneDisplay: liveHrdNumbers[unitKey].display,
+          }
+        }
+
+        return {
+          id: item.id,
+          title: item.title,
+          unit: unitKey,
+          department: deptKey,
+          departmentLabel: deptLabelMap[deptKey] || item.department,
+          locationLabel: item.location || 'Pekanbaru',
+          entity:
+            unitKey === 'fox-hotel' ? 'FOX HARRIS Hotel Pekanbaru' : 'PekanbaruXchange',
+          employmentType: item.type || (language === 'id' ? 'Penuh Waktu' : 'Full-time'),
+          hrdLabel:
+            unitKey === 'fox-hotel'
+              ? CAREER_HRD_WHATSAPP['fox-hotel'].hrdLabelEn
+              : CAREER_HRD_WHATSAPP.pekanbaruxchange.hrdLabelEn,
+          hrdPhoneDisplay: liveHrdNumbers[unitKey].display,
+          summary: item.description || staticMatch?.summary || '',
+          responsibilities:
+            item.responsibilities && item.responsibilities.length > 0
+              ? item.responsibilities
+              : staticMatch?.responsibilities || [],
+          qualifications:
+            item.qualifications && item.qualifications.length > 0
+              ? item.qualifications
+              : staticMatch?.qualifications || [],
+        }
+      })
+  }, [careersHydrated, cmsCareers, content.vacancies.jobs, language, liveHrdNumbers])
+
+  const activeUnit =
+    content.vacancies.units.find((u) => u.id === unit) ?? content.vacancies.units[0]
+
   const activeDepartment =
     content.vacancies.departments.find((d) => d.id === department) ??
     content.vacancies.departments[0]
 
-  const activeLocation =
-    content.vacancies.locations.find((l) => l.id === location) ??
-    content.vacancies.locations[0]
-
   const filteredJobs = useMemo(() => {
     const q = searchQuery.trim().toLowerCase()
-    return content.vacancies.jobs.filter((job) => {
+    return liveJobs.filter((job) => {
+      const matchUnit = unit === 'all' || job.unit === unit
       const matchDept = department === 'all' || job.department === department
-      const matchLoc = location === 'all' || job.location === location
       const matchQuery =
         !q ||
         job.title.toLowerCase().includes(q) ||
         job.entity.toLowerCase().includes(q) ||
         job.departmentLabel.toLowerCase().includes(q) ||
         job.summary.toLowerCase().includes(q)
-      return matchDept && matchLoc && matchQuery
+      return matchUnit && matchDept && matchQuery
     })
-  }, [content.vacancies.jobs, department, location, searchQuery])
+  }, [liveJobs, unit, department, searchQuery])
 
-  // Close custom dropdowns on outside click / Escape
+  const foxHotelDirectWa = `https://wa.me/${liveHrdNumbers['fox-hotel'].number}?text=${encodeURIComponent(
+    content.talentPool.foxHotelDirectMessage
+  )}`
+  const mallDirectWa = `https://wa.me/${liveHrdNumbers.pekanbaruxchange.number}?text=${encodeURIComponent(
+    content.talentPool.mallDirectMessage
+  )}`
+
   useEffect(() => {
     if (!openMenu) return
     const onPointerDown = (event: MouseEvent) => {
@@ -89,7 +207,6 @@ export function CareerV2Shell({ language }: CareerV2ShellProps) {
     }
   }, [openMenu])
 
-  // Pause Lenis while dialog is open
   useEffect(() => {
     const lenis = lenisRef.current
     if (!lenis) return
@@ -97,7 +214,6 @@ export function CareerV2Shell({ language }: CareerV2ShellProps) {
     else lenis.start()
   }, [dialogState])
 
-  // Lenis smooth scroll & Hero entrance
   useEffect(() => {
     const root = pageRef.current
     const hero = heroRef.current
@@ -153,8 +269,8 @@ export function CareerV2Shell({ language }: CareerV2ShellProps) {
   }, [language])
 
   function resetFilters() {
+    setUnit('all')
     setDepartment('all')
-    setLocation('all')
     setSearchQuery('')
   }
 
@@ -162,7 +278,7 @@ export function CareerV2Shell({ language }: CareerV2ShellProps) {
     <>
       <div ref={pageRef} lang={language} className="hm-home-v1 hm-career-v2">
         <main className="main-wrapper">
-          {/* 1. Unobstructed Team Hero Banner (MahaDasha-inspired) */}
+          {/* 1. Unobstructed Team Hero Banner */}
           <section ref={heroRef} className="car-hero" aria-label={content.hero.breadcrumbCurrent}>
             <div className="car-hero-media">
               <img
@@ -195,14 +311,71 @@ export function CareerV2Shell({ language }: CareerV2ShellProps) {
             </div>
           </section>
 
-          {/* 3. Minimalist Open Positions Directory */}
+          {/* 3. Open Positions Directory (Filtered strictly by FOX Hotel & Mall) */}
           <section id="positions" className="car-vacancies" aria-label={content.vacancies.heading}>
             <div className="container-main">
               <div className="car-vacancies-wrap">
                 <h2 className="car-vacancies-heading">{content.vacancies.heading}</h2>
 
+                {/* Quick 2-Unit Filter Pills + Dropdowns + Search */}
+                <div className="car-unit-tabs" role="tablist" aria-label={content.vacancies.unitPlaceholder}>
+                  {content.vacancies.units.map((opt) => {
+                    const isSelected = opt.id === unit
+                    return (
+                      <button
+                        key={opt.id}
+                        type="button"
+                        role="tab"
+                        aria-selected={isSelected}
+                        className={`car-unit-tab${isSelected ? ' is-active' : ''}`}
+                        onClick={() => setUnit(opt.id)}
+                      >
+                        {opt.label}
+                      </button>
+                    )
+                  })}
+                </div>
+
                 {/* Filter Bar */}
                 <div ref={filterBarRef} className="car-filter-bar">
+                  {/* Unit Dropdown (FOX Hotel vs Mall) */}
+                  <div className="car-dropdown">
+                    <button
+                      type="button"
+                      aria-haspopup="listbox"
+                      aria-expanded={openMenu === 'unit'}
+                      className="car-dropdown-trigger"
+                      onClick={() => setOpenMenu((m) => (m === 'unit' ? null : 'unit'))}
+                    >
+                      <span>{activeUnit.label}</span>
+                      <ChevronDown size={15} className="car-dropdown-chevron" aria-hidden="true" />
+                    </button>
+
+                    {openMenu === 'unit' && (
+                      <div role="listbox" className="car-dropdown-menu">
+                        {content.vacancies.units.map((opt) => {
+                          const isSelected = opt.id === unit
+                          return (
+                            <button
+                              key={opt.id}
+                              type="button"
+                              role="option"
+                              aria-selected={isSelected}
+                              className={`car-dropdown-option${isSelected ? ' is-active' : ''}`}
+                              onClick={() => {
+                                setUnit(opt.id)
+                                setOpenMenu(null)
+                              }}
+                            >
+                              <span>{opt.label}</span>
+                              {isSelected && <Check size={14} aria-hidden="true" />}
+                            </button>
+                          )
+                        })}
+                      </div>
+                    )}
+                  </div>
+
                   {/* Department Dropdown */}
                   <div className="car-dropdown">
                     <button
@@ -229,44 +402,6 @@ export function CareerV2Shell({ language }: CareerV2ShellProps) {
                               className={`car-dropdown-option${isSelected ? ' is-active' : ''}`}
                               onClick={() => {
                                 setDepartment(opt.id)
-                                setOpenMenu(null)
-                              }}
-                            >
-                              <span>{opt.label}</span>
-                              {isSelected && <Check size={14} aria-hidden="true" />}
-                            </button>
-                          )
-                        })}
-                      </div>
-                    )}
-                  </div>
-
-                  {/* Location Dropdown */}
-                  <div className="car-dropdown">
-                    <button
-                      type="button"
-                      aria-haspopup="listbox"
-                      aria-expanded={openMenu === 'loc'}
-                      className="car-dropdown-trigger"
-                      onClick={() => setOpenMenu((m) => (m === 'loc' ? null : 'loc'))}
-                    >
-                      <span>{activeLocation.label}</span>
-                      <ChevronDown size={15} className="car-dropdown-chevron" aria-hidden="true" />
-                    </button>
-
-                    {openMenu === 'loc' && (
-                      <div role="listbox" className="car-dropdown-menu">
-                        {content.vacancies.locations.map((opt) => {
-                          const isSelected = opt.id === location
-                          return (
-                            <button
-                              key={opt.id}
-                              type="button"
-                              role="option"
-                              aria-selected={isSelected}
-                              className={`car-dropdown-option${isSelected ? ' is-active' : ''}`}
-                              onClick={() => {
-                                setLocation(opt.id)
                                 setOpenMenu(null)
                               }}
                             >
@@ -316,13 +451,15 @@ export function CareerV2Shell({ language }: CareerV2ShellProps) {
                         <div className="car-job-main">
                           <h3 className="car-job-title">{job.title}</h3>
                           <div className="car-job-meta">
-                            <span className="car-job-loc">{job.locationLabel}</span>
-                            <span className="car-job-dot" aria-hidden="true" />
-                            <span>{job.entity}</span>
+                            <span className="car-job-unit">{job.entity}</span>
                             <span className="car-job-dot" aria-hidden="true" />
                             <span>{job.departmentLabel}</span>
                             <span className="car-job-dot" aria-hidden="true" />
                             <span>{job.employmentType}</span>
+                            <span className="car-job-dot" aria-hidden="true" />
+                            <span className="car-job-hrd">
+                              WA HRD: {job.hrdPhoneDisplay}
+                            </span>
                           </div>
                           <p className="car-job-summary">{job.summary}</p>
                         </div>
@@ -347,7 +484,7 @@ export function CareerV2Shell({ language }: CareerV2ShellProps) {
             </div>
           </section>
 
-          {/* 4. General Talent Pool & Zero-Fee Recruitment Notice */}
+          {/* 4. Direct HRD WhatsApp (2 Dedicated Units) & Zero-Fee Recruitment Notice */}
           <section className="car-talent" aria-label={content.talentPool.heading}>
             <div className="container-main">
               <div className="car-talent-wrap">
@@ -356,14 +493,36 @@ export function CareerV2Shell({ language }: CareerV2ShellProps) {
                     <h2 className="car-talent-heading">{content.talentPool.heading}</h2>
                     <p className="car-talent-body">{content.talentPool.body}</p>
                   </div>
-                  <button
-                    type="button"
-                    className="car-talent-btn"
-                    onClick={() => setDialogState({ mode: 'general', job: null })}
-                  >
-                    <span>{content.talentPool.ctaLabel}</span>
-                    <ArrowRight size={15} aria-hidden="true" />
-                  </button>
+
+                  <div className="car-talent-actions">
+                    <a
+                      href={foxHotelDirectWa}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="car-talent-btn"
+                    >
+                      <MessageCircle size={15} aria-hidden="true" />
+                      <span className="car-talent-btn-text">
+                        <span>{content.talentPool.foxHotelCtaLabel}</span>
+                        <small>{liveHrdNumbers['fox-hotel'].display}</small>
+                      </span>
+                      <ArrowUpRight size={15} aria-hidden="true" />
+                    </a>
+
+                    <a
+                      href={mallDirectWa}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="car-talent-btn is-outline"
+                    >
+                      <MessageCircle size={15} aria-hidden="true" />
+                      <span className="car-talent-btn-text">
+                        <span>{content.talentPool.mallCtaLabel}</span>
+                        <small>{liveHrdNumbers.pekanbaruxchange.display}</small>
+                      </span>
+                      <ArrowUpRight size={15} aria-hidden="true" />
+                    </a>
+                  </div>
                 </div>
 
                 <div className="car-disclaimer">
@@ -375,13 +534,15 @@ export function CareerV2Shell({ language }: CareerV2ShellProps) {
           </section>
         </main>
 
-        {/* 5. Unified Clean Light Corporate Footer */}
+        {/* 5. Unified Minimalist Corporate Footer */}
         <FooterV1Section data={footerData} />
       </div>
 
       <CareerApplyDialog
+        language={language}
         state={dialogState}
-        allJobs={content.vacancies.jobs}
+        allJobs={liveJobs}
+        hrdNumbers={liveHrdNumbers}
         generalRoleValue={content.talentPool.generalRoleValue}
         labels={content.dialog}
         onClose={() => setDialogState(null)}

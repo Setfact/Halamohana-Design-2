@@ -94,9 +94,14 @@ export interface NewsPreviewItem {
   alt: string
 }
 
-export interface FooterColumn {
+export interface FooterNavGroup {
   title: string
-  links: { label: string; href: string }[]
+  href?: string
+  links?: { label: string; href: string }[]
+}
+
+export interface FooterColumn {
+  groups: FooterNavGroup[]
 }
 
 export interface HomeV1Content {
@@ -235,21 +240,22 @@ export interface HomeV1Content {
     }
   }
   footer: {
-    memberBadge: string
-    brandText: string
-    hqHeading: string
-    hqAddress: string
-    siteHeading: string
-    siteAddress: string
+    homeHref: string
+    memberPrefix: string
+    memberGroup: string
+    companyName: string
+    offices: {
+      heading: string
+      lines: string[]
+    }[]
+    phoneLabel: string
+    phoneDisplay: string
+    phoneHref: string
+    emailLabel: string
+    emailDisplay: string
+    emailHref: string
     columns: FooterColumn[]
-    newsletterTitle: string
-    newsletterLabel: string
-    newsletterPlaceholder: string
-    newsletterSubmit: string
-    newsletterSuccess: string
-    marqueeWord: string
     copyright: string
-    bottomLinks: { label: string; href: string }[]
   }
 }
 
@@ -648,55 +654,91 @@ export const homeV1Data: Record<HomeLanguage, HomeV1Content> = {
       },
     },
     footer: {
-      memberBadge: 'Member of Tiara Marga Trakindo (TMT) • Supervised by MahaDasha',
-      brandText:
-        'Developing commercial retail and modern hospitality spaces engineered for business travelers, urban lifestyle, and families.',
-      hqHeading: 'Jakarta Head Office',
-      hqAddress: 'Gedung TMT 1, 1st Floor, Jl. Cilandak KKO No. 1, Jakarta 12560, Indonesia',
-      siteHeading: 'Pekanbaru Site Office',
-      siteAddress: 'Jalan Riau No. 147, Pekanbaru, Riau 28292, Indonesia',
+      homeHref: '/',
+      memberPrefix: 'Member of',
+      memberGroup: 'Tiara Marga Trakindo',
+      companyName: 'PT Halla Mohana',
+      offices: [
+        {
+          heading: 'Jakarta Head Office',
+          lines: [
+            'Gedung TMT 1, 1st Floor',
+            'Jl. Cilandak KKO No. 1',
+            'Jakarta 12560, Indonesia',
+          ],
+        },
+        {
+          heading: 'Pekanbaru Site Office',
+          lines: [
+            'Jl. Riau No. 147',
+            'Pekanbaru, Riau 28292, Indonesia',
+          ],
+        },
+      ],
+      phoneLabel: 'T.',
+      phoneDisplay: '+62-21-2997-6700',
+      phoneHref: 'tel:+622129976700',
+      emailLabel: 'E.',
+      emailDisplay: 'info@hallamohana.co.id',
+      emailHref: 'mailto:info@hallamohana.co.id',
       columns: [
         {
-          title: 'About Us',
-          links: [
-            { label: 'Company Overview', href: '/about' },
-            { label: 'Corporate News', href: '/news' },
-            { label: 'Careers', href: '/career' },
-            { label: 'Contact Us', href: '/contact' },
+          groups: [
+            {
+              title: 'About Us',
+              links: [
+                { label: 'Company Overview', href: '/about#overviews' },
+                { label: 'Vision & Mission', href: '/about#vision-mission' },
+                { label: 'Core Values & Traits', href: '/about#core-values' },
+                { label: 'Company Structure', href: '/about#company-structure' },
+              ],
+            },
+            {
+              title: 'Governance',
+              links: [
+                { label: 'Code of Ethics', href: '/about#code-of-ethics' },
+                { label: 'Whistle Blowing System', href: '/news/whistle-blowing-system' },
+              ],
+            },
           ],
         },
         {
-          title: 'Properties',
-          links: [
-            { label: 'All Properties', href: '/properties' },
-            { label: 'FOX HARRIS Hotel', href: '/properties#fox-hotel' },
-            { label: 'PekanbaruXchange', href: '/properties#pekanbaruxchange' },
-            { label: 'Photo Gallery', href: '/gallery' },
+          groups: [
+            {
+              title: 'Properties',
+              links: [
+                { label: 'All Properties', href: '/properties' },
+                { label: 'FOX HARRIS Hotel Pekanbaru', href: '/properties#fox-hotel' },
+                { label: 'PekanbaruXchange', href: '/properties#pekanbaruxchange' },
+              ],
+            },
           ],
         },
         {
-          title: 'Governance & Direct',
-          links: [
-            { label: 'Code of Ethics', href: '/about#code-of-ethics' },
-            { label: 'Whistle Blowing System', href: '/news/whistle-blowing-system' },
-            { label: 'info@hallamohana.co.id', href: 'mailto:info@hallamohana.co.id' },
-            { label: '+62 21 2997 6700', href: 'tel:+622129976700' },
+          groups: [
+            {
+              title: 'Media Room',
+              links: [
+                { label: 'Corporate News', href: '/news' },
+                { label: 'Photo Gallery', href: '/gallery' },
+              ],
+            },
+          ],
+        },
+        {
+          groups: [
+            {
+              title: 'Career',
+              href: '/career',
+            },
+            {
+              title: 'Contact Us',
+              href: '/contact',
+            },
           ],
         },
       ],
-      newsletterTitle: 'Corporate & Property Updates',
-      newsletterLabel: 'Email Address',
-      newsletterPlaceholder: 'Enter your work email',
-      newsletterSubmit: 'Subscribe',
-      newsletterSuccess: 'Thank you for subscribing to PT Halla Mohana updates.',
-      marqueeWord: 'Halla Mohana',
       copyright: '© Copyright 2026 PT Halla Mohana. All Rights Reserved.',
-      bottomLinks: [
-        { label: 'About', href: '/about' },
-        { label: 'Properties', href: '/properties' },
-        { label: 'Careers', href: '/career' },
-        { label: 'Contact', href: '/contact' },
-      ],
     },
   },
   id: {
@@ -1094,55 +1136,91 @@ export const homeV1Data: Record<HomeLanguage, HomeV1Content> = {
       },
     },
     footer: {
-      memberBadge: 'Anggota Grup Tiara Marga Trakindo (TMT) • Disupervisi oleh MahaDasha',
-      brandText:
-        'Mengembangkan ruang ritel komersial dan perhotelan modern bagi pebisnis, gaya hidup urban, serta keluarga.',
-      hqHeading: 'Kantor Pusat Jakarta',
-      hqAddress: 'Gedung TMT 1, Lantai 1, Jl. Cilandak KKO No. 1, Jakarta 12560, Indonesia',
-      siteHeading: 'Site Office Pekanbaru',
-      siteAddress: 'Jalan Riau No. 147, Pekanbaru, Riau 28292, Indonesia',
+      homeHref: '/?lang=id',
+      memberPrefix: 'Anggota Grup',
+      memberGroup: 'Tiara Marga Trakindo',
+      companyName: 'PT Halla Mohana',
+      offices: [
+        {
+          heading: 'Kantor Pusat Jakarta',
+          lines: [
+            'Gedung TMT 1, Lantai 1',
+            'Jl. Cilandak KKO No. 1',
+            'Jakarta 12560, Indonesia',
+          ],
+        },
+        {
+          heading: 'Site Office Pekanbaru',
+          lines: [
+            'Jl. Riau No. 147',
+            'Pekanbaru, Riau 28292, Indonesia',
+          ],
+        },
+      ],
+      phoneLabel: 'T.',
+      phoneDisplay: '+62-21-2997-6700',
+      phoneHref: 'tel:+622129976700',
+      emailLabel: 'E.',
+      emailDisplay: 'info@hallamohana.co.id',
+      emailHref: 'mailto:info@hallamohana.co.id',
       columns: [
         {
-          title: 'Tentang Kami',
-          links: [
-            { label: 'Profil Perusahaan', href: '/about?lang=id' },
-            { label: 'Berita Korporasi', href: '/news?lang=id' },
-            { label: 'Karier', href: '/career?lang=id' },
-            { label: 'Hubungi Kami', href: '/contact?lang=id' },
+          groups: [
+            {
+              title: 'Tentang Kami',
+              links: [
+                { label: 'Profil Perusahaan', href: '/about?lang=id#overviews' },
+                { label: 'Visi & Misi', href: '/about?lang=id#vision-mission' },
+                { label: 'Nilai Inti & Karakter', href: '/about?lang=id#core-values' },
+                { label: 'Struktur Perusahaan', href: '/about?lang=id#company-structure' },
+              ],
+            },
+            {
+              title: 'Tata Kelola',
+              links: [
+                { label: 'Kode Etik', href: '/about?lang=id#code-of-ethics' },
+                { label: 'Whistle Blowing System', href: '/news/whistle-blowing-system?lang=id' },
+              ],
+            },
           ],
         },
         {
-          title: 'Properti',
-          links: [
-            { label: 'Semua Properti', href: '/properties?lang=id' },
-            { label: 'FOX HARRIS Hotel', href: '/properties?lang=id#fox-hotel' },
-            { label: 'PekanbaruXchange', href: '/properties?lang=id#pekanbaruxchange' },
-            { label: 'Galeri Foto', href: '/gallery?lang=id' },
+          groups: [
+            {
+              title: 'Properti',
+              links: [
+                { label: 'Semua Properti', href: '/properties?lang=id' },
+                { label: 'FOX HARRIS Hotel Pekanbaru', href: '/properties?lang=id#fox-hotel' },
+                { label: 'PekanbaruXchange', href: '/properties?lang=id#pekanbaruxchange' },
+              ],
+            },
           ],
         },
         {
-          title: 'Tata Kelola & Kontak',
-          links: [
-            { label: 'Kode Etik', href: '/about?lang=id#code-of-ethics' },
-            { label: 'Whistle Blowing System', href: '/news/whistle-blowing-system?lang=id' },
-            { label: 'info@hallamohana.co.id', href: 'mailto:info@hallamohana.co.id' },
-            { label: '+62 21 2997 6700', href: 'tel:+622129976700' },
+          groups: [
+            {
+              title: 'Ruang Media',
+              links: [
+                { label: 'Berita Korporasi', href: '/news?lang=id' },
+                { label: 'Galeri Foto', href: '/gallery?lang=id' },
+              ],
+            },
+          ],
+        },
+        {
+          groups: [
+            {
+              title: 'Karier',
+              href: '/career?lang=id',
+            },
+            {
+              title: 'Hubungi Kami',
+              href: '/contact?lang=id',
+            },
           ],
         },
       ],
-      newsletterTitle: 'Pembaruan Korporasi & Properti',
-      newsletterLabel: 'Alamat Email',
-      newsletterPlaceholder: 'Masukkan email kerja Anda',
-      newsletterSubmit: 'Langganan',
-      newsletterSuccess: 'Terima kasih telah berlangganan pembaruan dari PT Halla Mohana.',
-      marqueeWord: 'Halla Mohana',
       copyright: '© Copyright 2026 PT Halla Mohana. Seluruh Hak Cipta Dilindungi.',
-      bottomLinks: [
-        { label: 'Tentang', href: '/about?lang=id' },
-        { label: 'Properti', href: '/properties?lang=id' },
-        { label: 'Karier', href: '/career?lang=id' },
-        { label: 'Kontak', href: '/contact?lang=id' },
-      ],
     },
   },
 }

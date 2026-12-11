@@ -6,6 +6,8 @@ import { ArrowUpRight, Menu, X } from "lucide-react"
 import { useEffect, useRef, useState } from "react"
 import type { MouseEvent } from "react"
 import type { HomeLanguage } from "@/lib/home-copy"
+import { initialGeneralConfig, initialPages, useCMSState } from "@/lib/cms-store"
+import type { GeneralConfig, PageAdminItem } from "@/lib/cms-types"
 import styles from "./navbar.module.css"
 
 const links = [
@@ -31,6 +33,8 @@ export default function Navbar({ homeLanguage }: { homeLanguage?: HomeLanguage }
   const menuTrigger = useRef<HTMLButtonElement>(null)
   const [menuOpen, setMenuOpen] = useState(false)
   const [scrolled, setScrolled] = useState(false)
+  const [cmsConfig, , configHydrated] = useCMSState<GeneralConfig>("general_config", initialGeneralConfig)
+  const [cmsPages, , pagesHydrated] = useCMSState<PageAdminItem[]>("pages", initialPages)
   const homeUrl = language === "id" ? "/?lang=id" : "/"
   const theme = homeLanguage ? styles.home : styles.interior
   const resolveHref = (href: string) =>
@@ -75,13 +79,31 @@ export default function Navbar({ homeLanguage }: { homeLanguage?: HomeLanguage }
     router.push(url.pathname + url.search + url.hash, { scroll: false })
   }
 
-  const navItems = links.map(link => {
+  const activeLinks = pagesHydrated
+    ? [...cmsPages]
+        .filter((p) => p.visibility)
+        .sort((a, b) => a.order - b.order)
+        .map((p) => ({
+          href: p.navigation,
+          en: p.title,
+          id: p.titleId || p.title,
+        }))
+    : links
+
+  const brandLogoSrc =
+    configHydrated && cmsConfig.logo
+      ? cmsConfig.logo
+      : homeLanguage
+      ? "/images/home-hero/halla-mohana-logo.webp"
+      : "/images/logo/logo.png"
+
+  const navItems = activeLinks.map(link => {
     const isActive =
       Boolean(homeLanguage) &&
       (pathname === link.href ||
         (link.href !== "/" && pathname.startsWith(`${link.href}/`)))
     return (
-      <a key={link.href} href={resolveHref(link.href)}
+      <a key={`${link.href}-${link.en}`} href={resolveHref(link.href)}
         aria-current={isActive ? "page" : undefined}
         onClick={() => dialog.current?.close()}>
         {link[language]}
@@ -91,10 +113,30 @@ export default function Navbar({ homeLanguage }: { homeLanguage?: HomeLanguage }
 
   return (
     <>
+      {configHydrated && cmsConfig.status === "maintenance" && (
+        <div
+          role="status"
+          style={{
+            position: "fixed",
+            bottom: 0,
+            left: 0,
+            right: 0,
+            zIndex: 60,
+            backgroundColor: "#132217",
+            color: "#ffffff",
+            borderTop: "2px solid #d92d52",
+            padding: "0.65rem 1.25rem",
+            textAlign: "center",
+            fontSize: "0.82rem",
+          }}
+        >
+          {cmsConfig.maintenanceMessage}
+        </div>
+      )}
       <header className={`${styles.header} ${theme}`} data-scrolled={scrolled}>
         <nav aria-label={copy.nav} className={styles.bar}>
-          <a className={styles.brand} href={homeUrl} aria-label={`Halla Mohana — ${links[0][language]}`}>
-            <img src={homeLanguage ? "/images/home-hero/halla-mohana-logo.webp" : "/images/logo/logo.png"} alt="Halla Mohana" width={132} height={125} />
+          <a className={styles.brand} href={homeUrl} aria-label={`Halla Mohana — ${activeLinks[0]?.[language] ?? "Home"}`}>
+            <img src={brandLogoSrc} alt="Halla Mohana" width={132} height={125} />
           </a>
           <div className={styles.links}>{navItems}</div>
           <div className={styles.actions}>

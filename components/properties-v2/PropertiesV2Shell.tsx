@@ -9,6 +9,8 @@ import Lenis from 'lenis'
 import type { HomeLanguage } from '@/lib/home-copy'
 import { homeV1Data } from '@/lib/home-v1-data'
 import { propertiesV2Data, type PropertyShowcaseItem } from '@/lib/properties-v2-data'
+import { initialProjects, useCMSState } from '@/lib/cms-store'
+import type { ProjectItem } from '@/lib/cms-types'
 import { FooterV1Section } from '@/components/home-v1/FooterV1Section'
 import { PrimaryButton } from '@/components/home-v1/PrimaryButton'
 import { PropertyLightbox } from './PropertyLightbox'
@@ -34,6 +36,33 @@ export function PropertiesV2Shell({ language }: PropertiesV2ShellProps) {
   const content = propertiesV2Data[language]
   const footerData = homeV1Data[language].footer
   const homeHref = language === 'id' ? '/?lang=id' : '/'
+
+  const [cmsProjects, , projectsHydrated] = useCMSState<ProjectItem[]>('projects', initialProjects)
+
+  const liveProperties = projectsHydrated
+    ? content.properties
+        .map((prop) => {
+          const match = cmsProjects.find((p) => p.slug === prop.id)
+          if (!match) return prop
+          if (!match.visibility) return null
+          const initialMatch = initialProjects.find((p) => p.slug === prop.id)
+          const isModified =
+            initialMatch &&
+            (match.title !== initialMatch.title ||
+              match.description !== initialMatch.description ||
+              match.image !== initialMatch.image)
+          if (!isModified) return prop
+          return {
+            ...prop,
+            name: match.title,
+            pitch: match.description || prop.pitch,
+            gallery: prop.gallery.map((photo, idx) =>
+              idx === 0 && match.image ? { ...photo, src: match.image } : photo
+            ),
+          }
+        })
+        .filter((item): item is PropertyShowcaseItem => item !== null)
+    : content.properties
 
   useEffect(() => {
     const lenis = lenisRef.current
@@ -196,7 +225,7 @@ export function PropertiesV2Shell({ language }: PropertiesV2ShellProps) {
           </section>
 
           {/* 2 & 3. Flagship Property Showcases (FOX Hotel Pekanbaru & PekanbaruXchange) */}
-          {content.properties.map((property) => {
+          {liveProperties.map((property) => {
             const isCoral = property.accent === 'coral'
             const isReversed = property.layout === 'reversed'
             const primaryPhoto = property.gallery[0]

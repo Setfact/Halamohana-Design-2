@@ -1,39 +1,50 @@
 'use client'
 
 import { type FormEvent, useEffect, useRef, useState } from 'react'
-import { ArrowRight, Check, Upload, X } from 'lucide-react'
-import type { CareerJobItem, CareerV2Content } from '@/lib/career-v2-data'
+import { ArrowRight, ArrowUpRight, Check, MessageCircle, X } from 'lucide-react'
+import type { HomeLanguage } from '@/lib/home-copy'
+import {
+  CAREER_HRD_WHATSAPP,
+  type CareerJobItem,
+  type CareerTargetUnitId,
+  type CareerV2Content,
+} from '@/lib/career-v2-data'
+import { appendCareerApplicantFromPublic } from '@/lib/cms-store'
 
 export interface CareerDialogState {
   mode: 'job' | 'general'
   job: CareerJobItem | null
+  unit?: CareerTargetUnitId
 }
 
 interface CareerApplyDialogProps {
+  language: HomeLanguage
   state: CareerDialogState | null
   allJobs: CareerJobItem[]
+  hrdNumbers?: Record<CareerTargetUnitId, { number: string; display: string }>
   generalRoleValue: string
   labels: CareerV2Content['dialog']
   onClose: () => void
 }
 
 export function CareerApplyDialog({
+  language,
   state,
   allJobs,
+  hrdNumbers,
   generalRoleValue,
   labels,
   onClose,
 }: CareerApplyDialogProps) {
   const dialogRef = useRef<HTMLDialogElement>(null)
   const [activeTab, setActiveTab] = useState<'overview' | 'apply'>('overview')
+  const [targetUnit, setTargetUnit] = useState<CareerTargetUnitId>('fox-hotel')
   const [fullName, setFullName] = useState('')
   const [email, setEmail] = useState('')
   const [phone, setPhone] = useState('')
   const [position, setPosition] = useState('')
   const [note, setNote] = useState('')
-  const [fileName, setFileName] = useState('')
-  const [dragging, setDragging] = useState(false)
-  const [submitted, setSubmitted] = useState(false)
+  const [submittedUrl, setSubmittedUrl] = useState<string | null>(null)
 
   const isOpen = state !== null
 
@@ -42,14 +53,15 @@ export function CareerApplyDialog({
     if (!dialog) return
 
     if (isOpen) {
-      setSubmitted(false)
-      setFileName('')
+      setSubmittedUrl(null)
       setNote('')
       if (state.mode === 'job' && state.job) {
         setActiveTab('overview')
+        setTargetUnit(state.job.unit)
         setPosition(state.job.title)
       } else {
         setActiveTab('apply')
+        setTargetUnit(state.unit ?? 'fox-hotel')
         setPosition(generalRoleValue)
       }
       if (!dialog.open) dialog.showModal()
@@ -58,20 +70,100 @@ export function CareerApplyDialog({
     }
   }, [isOpen, state, generalRoleValue])
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault()
-    setSubmitted(true)
-  }
-
   if (!state) {
     return <dialog ref={dialogRef} className="hm-career-dialog" />
   }
 
   const job = state.job
+  const baseHrd = CAREER_HRD_WHATSAPP[targetUnit]
+  const activeHrd = {
+    ...baseHrd,
+    number: hrdNumbers?.[targetUnit]?.number || baseHrd.number,
+    display: hrdNumbers?.[targetUnit]?.display || baseHrd.display,
+  }
+  const activeHrdLabel = language === 'id' ? activeHrd.hrdLabelId : activeHrd.hrdLabelEn
+  const unitJobs = allJobs.filter((item) => item.unit === targetUnit)
+
+  const makeWaUrl = (u: CareerTargetUnitId, msg: string) => {
+    const digits = hrdNumbers?.[u]?.number || CAREER_HRD_WHATSAPP[u].number
+    return `https://wa.me/${digits}?text=${encodeURIComponent(msg)}`
+  }
+
+  const directJobWaUrl = job
+    ? makeWaUrl(
+        job.unit,
+        language === 'id'
+          ? `Halo ${activeHrdLabel}, saya tertarik melamar posisi ${job.title} di ${job.entity}. Mohon informasi lebih lanjut terkait proses rekrutmen.`
+          : `Hello ${activeHrdLabel}, I am interested in applying for the ${job.title} position at ${job.entity}. May I receive more information on the recruitment process?`
+      )
+    : makeWaUrl(
+        targetUnit,
+        language === 'id'
+          ? `Halo ${activeHrdLabel}, saya tertarik melamar pekerjaan di ${activeHrd.unitName}.`
+          : `Hello ${activeHrdLabel}, I am interested in applying for a position at ${activeHrd.unitName}.`
+      )
+
+  function handleUnitSwitch(nextUnit: CareerTargetUnitId) {
+    setTargetUnit(nextUnit)
+    const jobsForNext = allJobs.filter((item) => item.unit === nextUnit)
+    if (
+      position !== generalRoleValue &&
+      !jobsForNext.some((item) => item.title === position)
+    ) {
+      setPosition(generalRoleValue)
+    }
+  }
+
+  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+
+    const lines =
+      language === 'id'
+        ? [
+            `Halo ${activeHrdLabel},`,
+            '',
+            'Saya ingin mengajukan lamaran kerja melalui website PT Halla Mohana:',
+            `- Unit Tujuan: ${activeHrd.unitName}`,
+            `- Posisi: ${position}`,
+            `- Nama Lengkap: ${fullName}`,
+            `- Email: ${email}`,
+            `- No. Telepon / WA: ${phone}`,
+            ...(note.trim() ? [`- Pengantar: ${note.trim()}`] : []),
+            '',
+            'Saya akan melampirkan CV (PDF) di bawah pesan ini. Terima kasih.',
+          ]
+        : [
+            `Hello ${activeHrdLabel},`,
+            '',
+            'I would like to submit my job application via the PT Halla Mohana website:',
+            `- Target Unit: ${activeHrd.unitName}`,
+            `- Position: ${position}`,
+            `- Full Name: ${fullName}`,
+            `- Email: ${email}`,
+            `- Phone / WhatsApp: ${phone}`,
+            ...(note.trim() ? [`- Introduction: ${note.trim()}`] : []),
+            '',
+            'I will attach my CV (PDF) below this message. Thank you.',
+          ]
+
+    const waUrl = makeWaUrl(targetUnit, lines.join('\n'))
+    appendCareerApplicantFromPublic({
+      jobId: job?.id || unitJobs.find((j) => j.title === position)?.id || 'general',
+      jobTitle: position,
+      unit: targetUnit,
+      fullName: fullName.trim(),
+      email: email.trim(),
+      phone: phone.trim(),
+      note: note.trim(),
+    })
+    setSubmittedUrl(waUrl)
+    window.open(waUrl, '_blank', 'noopener,noreferrer')
+  }
+
   const heading = job ? job.title : labels.formHeading
   const subline = job
-    ? `${job.locationLabel} · ${job.entity} · ${job.employmentType}`
-    : generalRoleValue
+    ? `${job.entity} · ${job.locationLabel} · ${job.employmentType}`
+    : `${activeHrdLabel} · ${activeHrd.display}`
 
   return (
     <dialog
@@ -99,7 +191,7 @@ export function CareerApplyDialog({
           </button>
         </div>
 
-        {job && !submitted && (
+        {job && !submittedUrl && (
           <div className="hm-career-dialog-tabs" role="tablist">
             <button
               type="button"
@@ -123,16 +215,32 @@ export function CareerApplyDialog({
         )}
 
         <div className="hm-career-dialog-body">
-          {submitted ? (
+          {submittedUrl ? (
             <div className="hm-career-success">
               <div className="hm-career-success-icon" aria-hidden="true">
                 <Check size={24} />
               </div>
               <h3>{labels.successTitle}</h3>
               <p>{labels.successBody}</p>
-              <button type="button" className="hm-career-primary-btn" onClick={onClose}>
-                {labels.doneLabel}
-              </button>
+              <div className="hm-career-hrd-chip">
+                <span>{activeHrdLabel}</span>
+                <strong>{activeHrd.display}</strong>
+              </div>
+              <div className="hm-career-success-actions">
+                <a
+                  href={submittedUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="hm-career-primary-btn"
+                >
+                  <MessageCircle size={16} aria-hidden="true" />
+                  <span>{labels.openWhatsappAgainLabel}</span>
+                  <ArrowUpRight size={15} aria-hidden="true" />
+                </a>
+                <button type="button" className="hm-career-secondary-btn" onClick={onClose}>
+                  {labels.doneLabel}
+                </button>
+              </div>
             </div>
           ) : job && activeTab === 'overview' ? (
             <div className="hm-career-overview">
@@ -162,17 +270,63 @@ export function CareerApplyDialog({
                 </ul>
               </div>
 
-              <button
-                type="button"
-                className="hm-career-primary-btn"
-                onClick={() => setActiveTab('apply')}
-              >
-                <span>{labels.proceedToApplyLabel}</span>
-                <ArrowRight size={15} aria-hidden="true" />
-              </button>
+              <div className="hm-career-hrd-banner">
+                <div>
+                  <span className="hm-career-hrd-banner-label">{labels.hrdDirectNote}</span>
+                  <div className="hm-career-hrd-banner-name">
+                    {job.hrdLabel} · <strong>{job.hrdPhoneDisplay}</strong>
+                  </div>
+                </div>
+              </div>
+
+              <div className="hm-career-overview-actions">
+                <a
+                  href={directJobWaUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="hm-career-primary-btn"
+                >
+                  <MessageCircle size={16} aria-hidden="true" />
+                  <span>{labels.chatWhatsappLabel}</span>
+                  <ArrowUpRight size={15} aria-hidden="true" />
+                </a>
+                <button
+                  type="button"
+                  className="hm-career-secondary-btn"
+                  onClick={() => setActiveTab('apply')}
+                >
+                  <span>{labels.proceedToApplyLabel}</span>
+                  <ArrowRight size={15} aria-hidden="true" />
+                </button>
+              </div>
             </div>
           ) : (
             <form className="hm-career-form" onSubmit={handleSubmit}>
+              {/* Strict 2-Unit Selector */}
+              <div className="hm-career-field">
+                <label>{labels.unitLabel} *</label>
+                <div className="hm-career-unit-picker" role="radiogroup" aria-label={labels.unitLabel}>
+                  {(['fox-hotel', 'pekanbaruxchange'] as CareerTargetUnitId[]).map((unitKey) => {
+                    const info = CAREER_HRD_WHATSAPP[unitKey]
+                    const waDisplay = hrdNumbers?.[unitKey]?.display || info.display
+                    const isSelected = targetUnit === unitKey
+                    return (
+                      <button
+                        key={unitKey}
+                        type="button"
+                        role="radio"
+                        aria-checked={isSelected}
+                        className={`hm-career-unit-choice${isSelected ? ' is-active' : ''}`}
+                        onClick={() => handleUnitSwitch(unitKey)}
+                      >
+                        <span className="hm-career-unit-choice-title">{info.unitName}</span>
+                        <span className="hm-career-unit-choice-wa">WA HRD: {waDisplay}</span>
+                      </button>
+                    )
+                  })}
+                </div>
+              </div>
+
               <div className="hm-career-field">
                 <label htmlFor="car-full-name">{labels.fullNameLabel} *</label>
                 <input
@@ -220,54 +374,12 @@ export function CareerApplyDialog({
                   onChange={(e) => setPosition(e.target.value)}
                 >
                   <option value={generalRoleValue}>{generalRoleValue}</option>
-                  {allJobs.map((item) => (
+                  {unitJobs.map((item) => (
                     <option key={item.id} value={item.title}>
-                      {item.title} ({item.locationLabel})
+                      {item.title}
                     </option>
                   ))}
                 </select>
-              </div>
-
-              <div className="hm-career-field">
-                <label htmlFor="car-cv-input">{labels.cvLabel} *</label>
-                <label
-                  htmlFor="car-cv-input"
-                  className={`hm-career-dropzone${dragging ? ' is-dragging' : ''}`}
-                  onDragOver={(e) => {
-                    e.preventDefault()
-                    setDragging(true)
-                  }}
-                  onDragLeave={() => setDragging(false)}
-                  onDrop={(e) => {
-                    e.preventDefault()
-                    setDragging(false)
-                    const file = e.dataTransfer.files?.[0]
-                    if (file) setFileName(file.name)
-                  }}
-                >
-                  <Upload size={20} color="#1e7a38" aria-hidden="true" />
-                  {fileName ? (
-                    <span className="hm-career-dropzone-text">{fileName}</span>
-                  ) : (
-                    <>
-                      <span className="hm-career-dropzone-text">
-                        {labels.cvPrompt}{' '}
-                        <span className="hm-career-dropzone-browse">{labels.cvBrowse}</span>
-                      </span>
-                      <span className="hm-career-dropzone-hint">{labels.cvHint}</span>
-                    </>
-                  )}
-                </label>
-                <input
-                  id="car-cv-input"
-                  type="file"
-                  accept=".pdf,.doc,.docx"
-                  className="sr-only"
-                  onChange={(e) => {
-                    const file = e.target.files?.[0]
-                    if (file) setFileName(file.name)
-                  }}
-                />
               </div>
 
               <div className="hm-career-field">
@@ -281,8 +393,14 @@ export function CareerApplyDialog({
                 />
               </div>
 
+              <p className="hm-career-cv-note">{labels.cvReminderNote}</p>
+
               <button type="submit" className="hm-career-primary-btn">
-                {labels.submitLabel}
+                <MessageCircle size={16} aria-hidden="true" />
+                <span>
+                  {labels.submitLabel} ({activeHrd.display})
+                </span>
+                <ArrowUpRight size={15} aria-hidden="true" />
               </button>
             </form>
           )}

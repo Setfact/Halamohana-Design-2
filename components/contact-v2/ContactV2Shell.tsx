@@ -3,7 +3,6 @@
 import Link from 'next/link'
 import { type FormEvent, useEffect, useRef, useState } from 'react'
 import {
-  ArrowRight,
   ArrowUpRight,
   Building2,
   Check,
@@ -12,6 +11,7 @@ import {
   ExternalLink,
   Mail,
   MapPin,
+  MessageCircle,
   Phone,
 } from 'lucide-react'
 import gsap from 'gsap'
@@ -20,10 +20,17 @@ import Lenis from 'lenis'
 import type { HomeLanguage } from '@/lib/home-copy'
 import { homeV1Data } from '@/lib/home-v1-data'
 import {
+  CONTACT_WHATSAPP,
   contactV2Data,
   type ContactOfficeId,
   type ContactTopicId,
 } from '@/lib/contact-v2-data'
+import {
+  appendContactInquiryFromPublic,
+  initialGeneralConfig,
+  useCMSState,
+} from '@/lib/cms-store'
+import type { GeneralConfig } from '@/lib/cms-types'
 import { FooterV1Section } from '@/components/home-v1/FooterV1Section'
 import '../home-v1/home-v1.css'
 import './contact-v2.css'
@@ -49,14 +56,98 @@ export function ContactV2Shell({ language }: ContactV2ShellProps) {
   const [phone, setPhone] = useState('')
   const [subject, setSubject] = useState(content.formSection.topics[0].defaultSubject)
   const [message, setMessage] = useState('')
-  const [submitted, setSubmitted] = useState(false)
+  const [whatsappUrl, setWhatsappUrl] = useState<string | null>(null)
 
   const pageRef = useRef<HTMLDivElement>(null)
   const copyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const [cmsConfig, , configHydrated] = useCMSState<GeneralConfig>(
+    'general_config',
+    initialGeneralConfig
+  )
 
-  const selectedOffice =
+  const liveWhatsApp: Record<
+    ContactTopicId,
+    { number: string; display: string; labelEn: string; labelId: string }
+  > = {
+    corporate: {
+      ...CONTACT_WHATSAPP.corporate,
+      number:
+        configHydrated && cmsConfig.whatsappContacts?.corporate
+          ? cmsConfig.whatsappContacts.corporate
+          : CONTACT_WHATSAPP.corporate.number,
+      display:
+        configHydrated && cmsConfig.whatsappContacts?.corporateDisplay
+          ? cmsConfig.whatsappContacts.corporateDisplay
+          : CONTACT_WHATSAPP.corporate.display,
+    },
+    leasing: {
+      ...CONTACT_WHATSAPP.leasing,
+      number:
+        configHydrated && cmsConfig.whatsappContacts?.pekanbaruXchange
+          ? cmsConfig.whatsappContacts.pekanbaruXchange
+          : CONTACT_WHATSAPP.leasing.number,
+      display:
+        configHydrated && cmsConfig.whatsappContacts?.pekanbaruXchangeDisplay
+          ? cmsConfig.whatsappContacts.pekanbaruXchangeDisplay
+          : CONTACT_WHATSAPP.leasing.display,
+    },
+    hospitality: {
+      ...CONTACT_WHATSAPP.hospitality,
+      number:
+        configHydrated && cmsConfig.whatsappContacts?.foxHotel
+          ? cmsConfig.whatsappContacts.foxHotel
+          : CONTACT_WHATSAPP.hospitality.number,
+      display:
+        configHydrated && cmsConfig.whatsappContacts?.foxHotelDisplay
+          ? cmsConfig.whatsappContacts.foxHotelDisplay
+          : CONTACT_WHATSAPP.hospitality.display,
+    },
+  }
+
+  const baseOffice =
     content.locationsSection.offices.find((o) => o.id === activeOffice) ??
     content.locationsSection.offices[0]
+
+  const selectedOffice = {
+    ...baseOffice,
+    email:
+      configHydrated && cmsConfig.autoSendEmail?.sendContactUs
+        ? cmsConfig.autoSendEmail.sendContactUs
+        : baseOffice.email,
+    whatsappLinks:
+      baseOffice.id === 'jakarta'
+        ? [
+            {
+              ...baseOffice.whatsappLinks[0],
+              display: liveWhatsApp.corporate.display,
+              href: `https://wa.me/${liveWhatsApp.corporate.number}?text=${encodeURIComponent(
+                language === 'id'
+                  ? 'Halo tim PT Halla Mohana, saya ingin menanyakan informasi terkait perusahaan.'
+                  : 'Hello PT Halla Mohana team, I would like to inquire about corporate information.'
+              )}`,
+            },
+          ]
+        : [
+            {
+              ...baseOffice.whatsappLinks[0],
+              display: liveWhatsApp.hospitality.display,
+              href: `https://wa.me/${liveWhatsApp.hospitality.number}?text=${encodeURIComponent(
+                language === 'id'
+                  ? 'Halo tim FOX HARRIS Hotel Pekanbaru, saya ingin menanyakan informasi kamar atau acara MICE.'
+                  : 'Hello FOX HARRIS Hotel Pekanbaru team, I would like to inquire about rooms or MICE events.'
+              )}`,
+            },
+            {
+              ...baseOffice.whatsappLinks[1],
+              display: liveWhatsApp.leasing.display,
+              href: `https://wa.me/${liveWhatsApp.leasing.number}?text=${encodeURIComponent(
+                language === 'id'
+                  ? 'Halo tim PekanbaruXchange, saya ingin menanyakan informasi sewa ruang ritel atau acara mal.'
+                  : 'Hello PekanbaruXchange team, I would like to inquire about retail leasing or mall events.'
+              )}`,
+            },
+          ],
+  }
 
   useEffect(() => {
     const preset = content.formSection.topics.find((t) => t.id === topic)
@@ -147,13 +238,62 @@ export function ContactV2Shell({ language }: ContactV2ShellProps) {
     }
   }
 
+  const activeTopicWa = liveWhatsApp[topic]
+
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    setSubmitted(true)
+
+    const topicLabel =
+      content.formSection.topics.find((t) => t.id === topic)?.label ?? topic
+    const recipientName =
+      language === 'id' ? activeTopicWa.labelId : activeTopicWa.labelEn
+
+    const lines =
+      language === 'id'
+        ? [
+            `Halo tim ${recipientName},`,
+            '',
+            'Saya menghubungi melalui halaman Contact Us PT Halla Mohana:',
+            `- Topik: ${topicLabel}`,
+            `- Nama: ${fullName}`,
+            ...(company.trim() ? [`- Perusahaan / Brand: ${company.trim()}`] : []),
+            `- Email: ${email}`,
+            `- Telepon / WA: ${phone}`,
+            `- Subjek: ${subject}`,
+            '',
+            message.trim(),
+          ]
+        : [
+            `Hello ${recipientName} team,`,
+            '',
+            'I am reaching out via the PT Halla Mohana Contact Us page:',
+            `- Topic: ${topicLabel}`,
+            `- Full Name: ${fullName}`,
+            ...(company.trim() ? [`- Company / Brand: ${company.trim()}`] : []),
+            `- Email: ${email}`,
+            `- Phone / WhatsApp: ${phone}`,
+            `- Subject: ${subject}`,
+            '',
+            message.trim(),
+          ]
+
+    appendContactInquiryFromPublic({
+      fullName: fullName.trim(),
+      company: company.trim() || undefined,
+      topic,
+      phone: phone.trim(),
+      email: email.trim(),
+      subject: subject.trim(),
+      message: message.trim(),
+    })
+
+    const url = `https://wa.me/${activeTopicWa.number}?text=${encodeURIComponent(lines.join('\n'))}`
+    setWhatsappUrl(url)
+    window.open(url, '_blank', 'noopener,noreferrer')
   }
 
   function handleReset() {
-    setSubmitted(false)
+    setWhatsappUrl(null)
     setFullName('')
     setCompany('')
     setEmail('')
@@ -310,16 +450,34 @@ export function ContactV2Shell({ language }: ContactV2ShellProps) {
                   </div>
                 </div>
 
-                {/* Full-Width Google Maps CTA */}
-                <a
-                  href={selectedOffice.mapsExternalUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="con-maps-cta"
-                >
-                  <span>{content.locationsSection.directionsCtaLabel}</span>
-                  <ExternalLink size={15} aria-hidden="true" />
-                </a>
+                {/* Direct WhatsApp + Google Maps Actions */}
+                <div className="con-office-actions">
+                  <div className="con-wa-links">
+                    {selectedOffice.whatsappLinks.map((wa) => (
+                      <a
+                        key={wa.label}
+                        href={wa.href}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="con-wa-cta"
+                      >
+                        <MessageCircle size={15} aria-hidden="true" />
+                        <span>{wa.label}</span>
+                        <ArrowUpRight size={14} aria-hidden="true" />
+                      </a>
+                    ))}
+                  </div>
+
+                  <a
+                    href={selectedOffice.mapsExternalUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="con-maps-cta"
+                  >
+                    <span>{content.locationsSection.directionsCtaLabel}</span>
+                    <ExternalLink size={15} aria-hidden="true" />
+                  </a>
+                </div>
               </div>
 
               {/* Right Live Interactive Map Frame */}
@@ -358,20 +516,32 @@ export function ContactV2Shell({ language }: ContactV2ShellProps) {
 
               {/* Right Column: Clean Underline-Input Form */}
               <div className="con-form-wrap">
-                {submitted ? (
+                {whatsappUrl ? (
                   <div className="con-success" role="status" aria-live="polite">
                     <div className="con-success-icon" aria-hidden="true">
                       <Check size={22} />
                     </div>
                     <h3>{content.formSection.successTitle}</h3>
                     <p>{content.formSection.successBody}</p>
-                    <button
-                      type="button"
-                      className="con-reset-btn"
-                      onClick={handleReset}
-                    >
-                      {content.formSection.resetLabel}
-                    </button>
+                    <div className="con-success-actions">
+                      <a
+                        href={whatsappUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="con-submit-btn"
+                      >
+                        <MessageCircle size={15} aria-hidden="true" />
+                        <span>{content.formSection.openWhatsappLabel}</span>
+                        <ArrowUpRight size={15} aria-hidden="true" />
+                      </a>
+                      <button
+                        type="button"
+                        className="con-reset-btn"
+                        onClick={handleReset}
+                      >
+                        {content.formSection.resetLabel}
+                      </button>
+                    </div>
                   </div>
                 ) : (
                   <>
@@ -496,8 +666,11 @@ export function ContactV2Shell({ language }: ContactV2ShellProps) {
 
                       <div className="con-submit-row">
                         <button type="submit" className="con-submit-btn">
-                          <span>{content.formSection.submitLabel}</span>
-                          <ArrowRight size={15} aria-hidden="true" />
+                          <MessageCircle size={15} aria-hidden="true" />
+                          <span>
+                            {content.formSection.submitLabel} ({activeTopicWa.display})
+                          </span>
+                          <ArrowUpRight size={15} aria-hidden="true" />
                         </button>
                       </div>
                     </form>

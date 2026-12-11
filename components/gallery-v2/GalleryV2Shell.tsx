@@ -11,8 +11,11 @@ import { homeV1Data } from '@/lib/home-v1-data'
 import {
   galleryV2Data,
   type GalleryCategoryId,
+  type GalleryPhotoItem,
   type GallerySortId,
 } from '@/lib/gallery-v2-data'
+import { initialGallery, useCMSState } from '@/lib/cms-store'
+import type { GalleryItem } from '@/lib/cms-types'
 import { FooterV1Section } from '@/components/home-v1/FooterV1Section'
 import { GalleryLightbox, type GalleryLightboxSlide } from './GalleryLightbox'
 import '../home-v1/home-v1.css'
@@ -54,6 +57,44 @@ export function GalleryV2Shell({
   const footerData = homeV1Data[language].footer
   const homeHref = language === 'id' ? '/?lang=id' : '/'
 
+  const [cmsGallery, , galleryHydrated] = useCMSState<GalleryItem[]>('gallery', initialGallery)
+
+  const liveItems: GalleryPhotoItem[] = useMemo(() => {
+    if (!galleryHydrated) return content.items
+
+    const initialIds = new Set(initialGallery.map((g) => g.id))
+    const customCmsPhotos: GalleryPhotoItem[] = cmsGallery
+      .filter((item) => item.visibility && !initialIds.has(item.id))
+      .map((item, idx) => {
+        const cat: 'fox-hotel' | 'pekanbaruxchange' | 'events' =
+          item.category === 'pekanbaruxchange' || item.category === 'events'
+            ? item.category
+            : 'fox-hotel'
+        const unitName =
+          cat === 'fox-hotel'
+            ? 'FOX HARRIS Hotel Pekanbaru'
+            : cat === 'pekanbaruxchange'
+            ? 'PekanbaruXchange'
+            : 'PT Halla Mohana'
+        return {
+          id: item.id,
+          src: item.image,
+          width: 1400,
+          height: 900,
+          title: item.title,
+          alt: item.title,
+          description: `${item.title} — ${item.fullName}`,
+          metaLine: `${unitName} · ${item.createTime}`,
+          location: 'Jl. Riau No. 147, Pekanbaru',
+          year: item.createTime.slice(0, 4),
+          sortOrder: 1000 + cmsGallery.length - idx,
+          categories: [cat],
+        }
+      })
+
+    return [...customCmsPhotos, ...content.items]
+  }, [cmsGallery, content.items, galleryHydrated])
+
   useEffect(() => {
     setActiveCategory(initialCategory)
     setActiveSort(initialSort)
@@ -63,26 +104,26 @@ export function GalleryV2Shell({
 
   const categoryCounts = useMemo(() => {
     const counts: Record<GalleryCategoryId, number> = {
-      all: content.items.length,
+      all: liveItems.length,
       'fox-hotel': 0,
       pekanbaruxchange: 0,
       events: 0,
       milestones: content.milestones.length,
     }
-    for (const item of content.items) {
+    for (const item of liveItems) {
       if (item.categories.includes('fox-hotel')) counts['fox-hotel'] += 1
       if (item.categories.includes('pekanbaruxchange')) counts.pekanbaruxchange += 1
       if (item.categories.includes('events')) counts.events += 1
     }
     return counts
-  }, [content.items, content.milestones.length])
+  }, [liveItems, content.milestones.length])
 
   const sortedPhotos = useMemo(() => {
     if (activeCategory === 'milestones') return []
     const subset =
       activeCategory === 'all'
-        ? [...content.items]
-        : content.items.filter((item) => item.categories.includes(activeCategory))
+        ? [...liveItems]
+        : liveItems.filter((item) => item.categories.includes(activeCategory))
 
     if (activeSort === 'oldest') {
       subset.sort((a, b) => a.sortOrder - b.sortOrder)
@@ -92,7 +133,7 @@ export function GalleryV2Shell({
       subset.sort((a, b) => b.sortOrder - a.sortOrder)
     }
     return subset
-  }, [activeCategory, activeSort, content.items])
+  }, [activeCategory, activeSort, liveItems])
 
   const sortedMilestones = useMemo(() => {
     const list = [...content.milestones]

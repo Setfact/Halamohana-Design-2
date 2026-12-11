@@ -1,4 +1,4 @@
-/* ==================== PT HALLA MOHANA CAREER V2 (MINIMALIST MAHADSHA-INSPIRED) ==================== */
+/* ==================== PT HALLA MOHANA CAREER V2 (2-UNIT FILTER + DIRECT HRD WHATSAPP) ==================== */
 /* Strictly scoped under .hm-career-v2; inherits shared Home v2 tokens & footer via .hm-home-v1 */
 
 .hm-career-v2 {
@@ -41,7 +41,7 @@
 }
 
 .hm-career-v2 .car-breadcrumb a {
-  color: var(--hm-ink-subtle);
+  color: var(--hm-ink-muted);
   text-decoration: none;
   transition: color 0.2s ease;
 }
@@ -57,10 +57,7 @@
 .hm-career-v2 .car-culture {
   padding-top: clamp(3.5rem, 6vw, 5rem);
   padding-bottom: clamp(3.5rem, 6vw, 5rem);
-  background:
-    radial-gradient(circle at 5% 18%, rgba(217, 45, 82, 0.032) 0%, transparent 32%),
-    radial-gradient(circle at 95% 24%, rgba(30, 122, 56, 0.045) 0%, transparent 36%),
-    var(--hm-white);
+  background-color: var(--hm-white);
   border-bottom: 1px solid var(--hm-border);
 }
 
@@ -98,10 +95,10 @@
   font-family: var(--hm-font-body);
   font-size: 0.95rem;
   line-height: 1.72;
-  color: var(--hm-ink-muted);
+  color: var(--hm-ink-body);
 }
 
-/* ==================== 3. MINIMALIST OPEN POSITIONS DIRECTORY (MAHADSHA-INSPIRED) ==================== */
+/* ==================== 3. OPEN POSITIONS DIRECTORY ==================== */
 .hm-career-v2 .car-vacancies {
   padding-top: clamp(4rem, 6.5vw, 5.75rem);
   padding-bottom: clamp(4.25rem, 7vw, 6rem);
@@ -115,7 +112,7 @@
 }
 
 .hm-career-v2 .car-vacancies-heading {
-  margin: 0 0 2.15rem;
+  margin: 0 0 1.65rem;
   text-align: center;
   font-family: var(--hm-font-display);
   font-size: clamp(1.9rem, 3vw, 2.55rem);
@@ -124,12 +121,45 @@
   color: var(--hm-ink-heading);
 }
 
-/* Filter Bar (Custom Single-Chevron Dropdowns + Search) */
+/* Quick 2-Unit Filter Tabs */
+.hm-career-v2 .car-unit-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.55rem;
+  margin-bottom: 1.5rem;
+}
+
+.hm-career-v2 .car-unit-tab {
+  padding: 0.55rem 1.1rem;
+  border: 1px solid var(--hm-border-strong);
+  border-radius: 4px;
+  background-color: var(--hm-white);
+  font-family: var(--hm-font-body);
+  font-size: 0.85rem;
+  font-weight: 500;
+  color: var(--hm-ink-body);
+  cursor: pointer;
+  transition: border-color 0.2s ease, background-color 0.2s ease, color 0.2s ease;
+}
+
+.hm-career-v2 .car-unit-tab:hover {
+  border-color: var(--hm-green);
+  color: var(--hm-green-dark);
+}
+
+.hm-career-v2 .car-unit-tab.is-active {
+  border-color: var(--hm-green);
+  background-color: var(--hm-green);
+  color: var(--hm-white);
+}
+
+/* Filter Bar (Unit + Department Dropdowns + Search) */
 .hm-career-v2 .car-filter-bar {
   display: grid;
-  grid-template-columns: 14.5rem 12.5rem minmax(0, 1fr);
+  grid-template-columns: 15.5rem 13.5rem minmax(0, 1fr);
   gap: 0.85rem;
-  margin-bottom: 2.5rem;
+  margin-bottom: 2.25rem;
 }
 
 .hm-career-v2 .car-dropdown {
@@ -227,7 +257,7 @@
 .hm-career-v2 .car-search-icon {
   position: absolute;
   left: 0.9rem;
-  color: var(--hm-ink-subtle);
+  color: var(--hm-ink-muted);
   pointer-events: none;
 }
 
@@ -245,7 +275,7 @@
 }
 
 .hm-career-v2 .car-search-input::placeholder {
-  color: var(--hm-ink-subtle);
+  color: var(--hm-ink-muted);
 }
 
 .hm-career-v2 .car-search-input:focus {
@@ -261,7 +291,7 @@
   border: 0;
   border-radius: 3px;
   background: transparent;
-  color: var(--hm-ink-subtle);
+  color: var(--hm-ink-muted);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -333,19 +363,25 @@
   gap: 0.5rem;
   font-family: var(--hm-font-body);
   font-size: 0.82rem;
-  color: var(--hm-ink-subtle);
+  color: var(--hm-ink-muted);
 }
 
-.hm-career-v2 .car-job-loc {
+.hm-career-v2 .car-job-unit {
   font-weight: 600;
-  color: var(--hm-coral);
+  color: var(--hm-green-dark);
+}
+
+.hm-career-v2 .car-job-hrd {
+  color: var(--hm-ink-body);
+  font-variant-numeric: tabular-nums;
 }
 
 .hm-career-v2 .car-job-dot {
-  width: 3px;
-  height: 3px;
+  width: 4px;
+  height: 4px;
   border-radius: 50%;
-  background-color: var(--hm-border-strong);
+  background-color: var(--hm-coral);
+  opacity: 0.72;
 }
 
 .hm-career-v2 .car-job-summary {
@@ -353,7 +389,7 @@
   font-family: var(--hm-font-body);
   font-size: 0.89rem;
   line-height: 1.58;
-  color: var(--hm-ink-muted);
+  color: var(--hm-ink-body);
   max-width: 40rem;
 }
 
@@ -422,7 +458,7 @@
   color: var(--hm-white);
 }
 
-/* ==================== 4. GENERAL TALENT POOL & RECRUITMENT NOTICE ==================== */
+/* ==================== 4. DIRECT HRD WHATSAPP & RECRUITMENT NOTICE ==================== */
 .hm-career-v2 .car-talent {
   background-color: var(--hm-ivory);
   border-top: 1px solid var(--hm-border);
@@ -443,10 +479,11 @@
   align-items: center;
   justify-content: space-between;
   gap: 2rem;
+  flex-wrap: wrap;
 }
 
 .hm-career-v2 .car-talent-copy {
-  max-width: 37rem;
+  max-width: 29rem;
   display: flex;
   flex-direction: column;
   gap: 0.55rem;
@@ -466,30 +503,62 @@
   font-family: var(--hm-font-body);
   font-size: 0.92rem;
   line-height: 1.65;
-  color: var(--hm-ink-muted);
+  color: var(--hm-ink-body);
+}
+
+.hm-career-v2 .car-talent-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
 }
 
 .hm-career-v2 .car-talent-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 0.5rem;
-  flex-shrink: 0;
-  padding: 0.85rem 1.5rem;
-  border: 0;
+  gap: 0.65rem;
+  padding: 0.75rem 1.2rem;
+  border: 1px solid var(--hm-green);
   border-radius: 4px;
   background-color: var(--hm-green);
   color: var(--hm-white);
   font-family: var(--hm-font-body);
-  font-size: 0.9rem;
+  font-size: 0.86rem;
   font-weight: 500;
-  cursor: pointer;
-  transition: background-color 0.2s ease;
+  text-decoration: none;
+  transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
 }
 
 .hm-career-v2 .car-talent-btn:hover,
 .hm-career-v2 .car-talent-btn:focus-visible {
   background-color: var(--hm-green-dark);
+  border-color: var(--hm-green-dark);
+  color: var(--hm-white);
+}
+
+.hm-career-v2 .car-talent-btn.is-outline {
+  background-color: var(--hm-white);
+  color: var(--hm-green-dark);
+}
+
+.hm-career-v2 .car-talent-btn.is-outline:hover,
+.hm-career-v2 .car-talent-btn.is-outline:focus-visible {
+  background-color: var(--hm-green);
+  border-color: var(--hm-green);
+  color: var(--hm-white);
+}
+
+.hm-career-v2 .car-talent-btn-text {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  line-height: 1.25;
+}
+
+.hm-career-v2 .car-talent-btn-text small {
+  font-size: 0.74rem;
+  opacity: 0.85;
+  font-variant-numeric: tabular-nums;
 }
 
 .hm-career-v2 .car-disclaimer {
@@ -501,7 +570,7 @@
   font-family: var(--hm-font-body);
   font-size: 0.82rem;
   line-height: 1.6;
-  color: var(--hm-ink-subtle);
+  color: var(--hm-ink-body);
 }
 
 .hm-career-v2 .car-disclaimer-icon {
@@ -510,7 +579,7 @@
   color: var(--hm-green-dark);
 }
 
-/* ==================== 5. ACCESSIBLE NATIVE DIALOG (ROLE DETAILS & APPLY) ==================== */
+/* ==================== 5. ACCESSIBLE NATIVE DIALOG (ROLE DETAILS & WHATSAPP APPLY) ==================== */
 .hm-career-dialog {
   width: min(42rem, 94vw);
   max-width: none;
@@ -624,7 +693,7 @@
 .hm-career-overview {
   display: flex;
   flex-direction: column;
-  gap: 1.35rem;
+  gap: 1.25rem;
 }
 
 .hm-career-overview-summary {
@@ -673,10 +742,86 @@
   margin-top: 0.55rem;
 }
 
+.hm-career-hrd-banner {
+  padding: 0.85rem 1rem;
+  border: 1px solid #d7e3d9;
+  border-left: 3px solid #1e7a38;
+  border-radius: 4px;
+  background-color: #f7f9f5;
+}
+
+.hm-career-hrd-banner-label {
+  display: block;
+  font-family: var(--font-sans), 'Inter', sans-serif;
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #145627;
+  margin-bottom: 0.2rem;
+}
+
+.hm-career-hrd-banner-name {
+  font-family: var(--font-sans), 'Inter', sans-serif;
+  font-size: 0.88rem;
+  color: #141c16;
+  font-variant-numeric: tabular-nums;
+}
+
+.hm-career-overview-actions,
+.hm-career-success-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.75rem;
+  width: 100%;
+}
+
 .hm-career-form {
   display: flex;
   flex-direction: column;
-  gap: 1.1rem;
+  gap: 1.05rem;
+}
+
+.hm-career-unit-picker {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.65rem;
+}
+
+.hm-career-unit-choice {
+  padding: 0.7rem 0.85rem;
+  border: 1px solid #d4dbd2;
+  border-radius: 4px;
+  background-color: #ffffff;
+  text-align: left;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  transition: border-color 0.2s ease, background-color 0.2s ease;
+}
+
+.hm-career-unit-choice:hover {
+  border-color: #1e7a38;
+}
+
+.hm-career-unit-choice.is-active {
+  border-color: #1e7a38;
+  background-color: #eff6f0;
+}
+
+.hm-career-unit-choice-title {
+  font-family: var(--font-sans), 'Inter', sans-serif;
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: #132217;
+}
+
+.hm-career-unit-choice-wa {
+  font-family: var(--font-sans), 'Inter', sans-serif;
+  font-size: 0.75rem;
+  color: #145627;
+  font-variant-numeric: tabular-nums;
 }
 
 .hm-career-form-grid {
@@ -719,43 +864,16 @@
   border-color: #1e7a38;
 }
 
-.hm-career-dropzone {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 0.35rem;
-  padding: 1.25rem 1rem;
-  border: 1.5px dashed #cad4c7;
+.hm-career-cv-note {
+  margin: 0;
+  padding: 0.7rem 0.85rem;
   border-radius: 4px;
-  background-color: #f8f9f4;
-  text-align: center;
-  cursor: pointer;
-  transition: border-color 0.2s ease, background-color 0.2s ease;
-}
-
-.hm-career-dropzone:hover,
-.hm-career-dropzone.is-dragging {
-  border-color: #1e7a38;
-  background-color: rgba(30, 122, 56, 0.04);
-}
-
-.hm-career-dropzone-text {
+  background-color: #f7f9f5;
+  border: 1px solid #e1e8de;
   font-family: var(--font-sans), 'Inter', sans-serif;
-  font-size: 0.84rem;
-  color: #36453a;
-}
-
-.hm-career-dropzone-browse {
-  color: #145627;
-  font-weight: 600;
-  text-decoration: underline;
-  text-underline-offset: 2px;
-}
-
-.hm-career-dropzone-hint {
-  font-family: var(--font-sans), 'Inter', sans-serif;
-  font-size: 0.74rem;
-  color: #707c72;
+  font-size: 0.8rem;
+  line-height: 1.55;
+  color: #434d45;
 }
 
 .hm-career-primary-btn {
@@ -764,20 +882,44 @@
   justify-content: center;
   gap: 0.45rem;
   width: 100%;
-  padding: 0.82rem 1.25rem;
+  padding: 0.82rem 1.15rem;
   border: 0;
   border-radius: 4px;
   background-color: #1e7a38;
   color: #ffffff;
   font-family: var(--font-sans), 'Inter', sans-serif;
-  font-size: 0.9rem;
+  font-size: 0.88rem;
   font-weight: 500;
+  text-decoration: none;
   cursor: pointer;
   transition: background-color 0.2s ease;
 }
 
 .hm-career-primary-btn:hover {
   background-color: #145627;
+  color: #ffffff;
+}
+
+.hm-career-secondary-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  width: 100%;
+  padding: 0.82rem 1.15rem;
+  border: 1px solid #1e7a38;
+  border-radius: 4px;
+  background-color: #ffffff;
+  color: #145627;
+  font-family: var(--font-sans), 'Inter', sans-serif;
+  font-size: 0.88rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+.hm-career-secondary-btn:hover {
+  background-color: #eff6f0;
 }
 
 .hm-career-success {
@@ -786,7 +928,7 @@
   align-items: center;
   text-align: center;
   gap: 0.9rem;
-  padding: 2rem 1rem;
+  padding: 1.5rem 0.5rem;
 }
 
 .hm-career-success-icon {
@@ -803,22 +945,36 @@
 .hm-career-success h3 {
   margin: 0;
   font-family: var(--font-display), 'Marcellus', Georgia, serif;
-  font-size: 1.55rem;
+  font-size: 1.5rem;
   font-weight: 400;
   color: #132217;
 }
 
 .hm-career-success p {
   margin: 0;
-  max-width: 26rem;
+  max-width: 28rem;
   font-family: var(--font-sans), 'Inter', sans-serif;
   font-size: 0.9rem;
-  line-height: 1.65;
-  color: #546257;
+  line-height: 1.6;
+  color: #4b574d;
 }
 
-/* ==================== RESPONSIVE BREAKPOINTS ==================== */
-@media screen and (max-width: 991px) {
+.hm-career-hrd-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.45rem 0.9rem;
+  border-radius: 4px;
+  background-color: #f7f9f5;
+  border: 1px solid #d7e3d9;
+  font-family: var(--font-sans), 'Inter', sans-serif;
+  font-size: 0.82rem;
+  color: #145627;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ==================== RESPONSIVE ==================== */
+@media screen and (max-width: 900px) {
   .hm-career-v2 .car-filter-bar {
     grid-template-columns: 1fr 1fr;
   }
@@ -826,50 +982,42 @@
   .hm-career-v2 .car-search-box {
     grid-column: 1 / -1;
   }
-
-  .hm-career-v2 .car-talent-top {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 1.25rem;
-  }
 }
 
-@media screen and (max-width: 639px) {
+@media screen and (max-width: 767px) {
   .hm-career-v2 .car-hero {
     margin-top: 4rem;
-    height: 11.5rem;
+    height: clamp(11.5rem, 42vw, 15.5rem);
   }
 
-  .hm-career-v2 .car-filter-bar {
-    grid-template-columns: minmax(0, 1fr);
+  .hm-career-v2 .car-filter-bar,
+  .hm-career-form-grid,
+  .hm-career-unit-picker,
+  .hm-career-overview-actions,
+  .hm-career-success-actions {
+    grid-template-columns: 1fr;
   }
 
   .hm-career-v2 .car-job-row {
     flex-direction: column;
     align-items: flex-start;
-    gap: 0.9rem;
-    padding: 1.45rem 0.25rem;
+    gap: 1rem;
+    padding-inline: 0.25rem;
+  }
+
+  .hm-career-v2 .car-talent-top {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 1.35rem;
+  }
+
+  .hm-career-v2 .car-talent-actions {
+    width: 100%;
+    flex-direction: column;
   }
 
   .hm-career-v2 .car-talent-btn {
     width: 100%;
-  }
-
-  .hm-career-form-grid {
-    grid-template-columns: 1fr;
-  }
-
-  .hm-career-dialog-head,
-  .hm-career-dialog-tabs,
-  .hm-career-dialog-body {
-    padding-inline: 1.15rem;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .hm-career-v2 *,
-  .hm-career-dialog * {
-    animation-duration: 0.01ms !important;
-    transition-duration: 0.01ms !important;
+    justify-content: space-between;
   }
 }

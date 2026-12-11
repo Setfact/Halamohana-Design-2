@@ -1,23 +1,60 @@
 import type { HomeLanguage } from '@/lib/home-copy'
 
+export type CareerUnitId = 'all' | 'fox-hotel' | 'pekanbaruxchange'
+export type CareerTargetUnitId = Exclude<CareerUnitId, 'all'>
+
 export type CareerDepartmentId =
   | 'all'
   | 'operations'
   | 'marketing'
-  | 'finance'
   | 'culinary'
 
-export type CareerLocationId = 'all' | 'jakarta' | 'pekanbaru'
+/**
+ * Dedicated HRD WhatsApp numbers for each operating unit.
+ * Update these two numbers whenever final live HRD WhatsApp numbers are confirmed.
+ */
+export const CAREER_HRD_WHATSAPP: Record<
+  CareerTargetUnitId,
+  {
+    number: string
+    display: string
+    hrdLabelEn: string
+    hrdLabelId: string
+    unitName: string
+  }
+> = {
+  'fox-hotel': {
+    number: '6281176005999',
+    display: '+62 811-7600-5999',
+    hrdLabelEn: 'HRD FOX HARRIS Hotel Pekanbaru',
+    hrdLabelId: 'HRD FOX HARRIS Hotel Pekanbaru',
+    unitName: 'FOX HARRIS Hotel Pekanbaru',
+  },
+  pekanbaruxchange: {
+    number: '6281176005000',
+    display: '+62 811-7600-5000',
+    hrdLabelEn: 'HRD PekanbaruXchange',
+    hrdLabelId: 'HRD PekanbaruXchange',
+    unitName: 'PekanbaruXchange',
+  },
+}
+
+export function buildCareerWhatsAppUrl(unit: CareerTargetUnitId, message: string): string {
+  const target = CAREER_HRD_WHATSAPP[unit]
+  return `https://wa.me/${target.number}?text=${encodeURIComponent(message)}`
+}
 
 export interface CareerJobItem {
   id: string
   title: string
+  unit: CareerTargetUnitId
   department: Exclude<CareerDepartmentId, 'all'>
   departmentLabel: string
-  location: Exclude<CareerLocationId, 'all'>
   locationLabel: string
   entity: string
   employmentType: string
+  hrdLabel: string
+  hrdPhoneDisplay: string
   summary: string
   responsibilities: string[]
   qualifications: string[]
@@ -41,22 +78,25 @@ export interface CareerV2Content {
   }
   vacancies: {
     heading: string
+    unitPlaceholder: string
     departmentPlaceholder: string
-    locationPlaceholder: string
     searchPlaceholder: string
     searchAriaLabel: string
     resetFiltersLabel: string
     emptyTitle: string
     emptySubtitle: string
     applyCtaLabel: string
+    units: { id: CareerUnitId; label: string }[]
     departments: { id: CareerDepartmentId; label: string }[]
-    locations: { id: CareerLocationId; label: string }[]
     jobs: CareerJobItem[]
   }
   talentPool: {
     heading: string
     body: string
-    ctaLabel: string
+    foxHotelCtaLabel: string
+    mallCtaLabel: string
+    foxHotelDirectMessage: string
+    mallDirectMessage: string
     generalRoleValue: string
     disclaimer: string
   }
@@ -65,9 +105,12 @@ export interface CareerV2Content {
     applyTab: string
     responsibilitiesHeading: string
     qualificationsHeading: string
+    hrdDirectNote: string
+    chatWhatsappLabel: string
     proceedToApplyLabel: string
     closeLabel: string
     formHeading: string
+    unitLabel: string
     fullNameLabel: string
     fullNamePlaceholder: string
     emailLabel: string
@@ -76,15 +119,13 @@ export interface CareerV2Content {
     phonePlaceholder: string
     positionLabel: string
     positionPlaceholder: string
-    cvLabel: string
-    cvPrompt: string
-    cvBrowse: string
-    cvHint: string
     noteLabel: string
     notePlaceholder: string
+    cvReminderNote: string
     submitLabel: string
     successTitle: string
     successBody: string
+    openWhatsappAgainLabel: string
     doneLabel: string
   }
 }
@@ -93,7 +134,7 @@ export const careerV2Data: Record<HomeLanguage, CareerV2Content> = {
   en: {
     metaTitle: 'Career | PT Halla Mohana',
     metaDescription:
-      'Build a meaningful career in hospitality and commercial property development with PT Halla Mohana in Jakarta and Pekanbaru.',
+      'Build a meaningful career at FOX HARRIS Hotel Pekanbaru or PekanbaruXchange Mall under PT Halla Mohana.',
     hero: {
       breadcrumbHome: 'Home',
       breadcrumbCurrent: 'Career',
@@ -108,41 +149,42 @@ export const careerV2Data: Record<HomeLanguage, CareerV2Content> = {
       missionQuote:
         'It is our main mission at Halla Mohana to continuously create meaningful and challenging job opportunities for as many locals as possible.',
       closingStatement:
-        'Join our team across Jakarta and Pekanbaru to build meaningful hospitality and commercial spaces. Stay posted for available and upcoming vacancies.',
+        'Explore open opportunities across our two operating units in Pekanbaru — FOX HARRIS Hotel Pekanbaru and PekanbaruXchange — and connect directly with the respective HRD team via WhatsApp.',
     },
     vacancies: {
       heading: 'Open Positions',
+      unitPlaceholder: 'All Units',
       departmentPlaceholder: 'All Departments',
-      locationPlaceholder: 'All Locations',
       searchPlaceholder: 'Search position or keyword',
       searchAriaLabel: 'Search open positions',
       resetFiltersLabel: 'Reset filters',
       emptyTitle: 'No matching positions found',
       emptySubtitle:
-        'Try adjusting your department, location, or search keyword, or submit a general application below.',
-      applyCtaLabel: 'Apply Now',
+        'Try adjusting your unit, department, or search keyword, or contact the respective HRD team directly via WhatsApp below.',
+      applyCtaLabel: 'Apply via WhatsApp',
+      units: [
+        { id: 'all', label: 'All Units' },
+        { id: 'fox-hotel', label: 'FOX HARRIS Hotel Pekanbaru' },
+        { id: 'pekanbaruxchange', label: 'PekanbaruXchange (Mall)' },
+      ],
       departments: [
         { id: 'all', label: 'All Departments' },
         { id: 'operations', label: 'Operations' },
         { id: 'marketing', label: 'Commercial & Marketing' },
-        { id: 'finance', label: 'Finance' },
         { id: 'culinary', label: 'Culinary & F&B' },
-      ],
-      locations: [
-        { id: 'all', label: 'All Locations' },
-        { id: 'pekanbaru', label: 'Pekanbaru' },
-        { id: 'jakarta', label: 'Jakarta' },
       ],
       jobs: [
         {
           id: 'front-office-manager',
           title: 'Front Office Manager',
+          unit: 'fox-hotel',
           department: 'operations',
           departmentLabel: 'Operations',
-          location: 'pekanbaru',
           locationLabel: 'Pekanbaru',
-          entity: 'FOX Hotel Pekanbaru',
+          entity: 'FOX HARRIS Hotel Pekanbaru',
           employmentType: 'Full-time',
+          hrdLabel: CAREER_HRD_WHATSAPP['fox-hotel'].hrdLabelEn,
+          hrdPhoneDisplay: CAREER_HRD_WHATSAPP['fox-hotel'].display,
           summary:
             'Lead daily front desk, concierge, and guest relations operations across our 225-room business hotel.',
           responsibilities: [
@@ -159,12 +201,14 @@ export const careerV2Data: Record<HomeLanguage, CareerV2Content> = {
         {
           id: 'retail-leasing-marketing',
           title: 'Retail Leasing & Marketing Executive',
+          unit: 'pekanbaruxchange',
           department: 'marketing',
           departmentLabel: 'Commercial & Marketing',
-          location: 'pekanbaru',
           locationLabel: 'Pekanbaru',
           entity: 'PekanbaruXchange',
           employmentType: 'Full-time',
+          hrdLabel: CAREER_HRD_WHATSAPP.pekanbaruxchange.hrdLabelEn,
+          hrdPhoneDisplay: CAREER_HRD_WHATSAPP.pekanbaruxchange.display,
           summary:
             'Drive tenant acquisition, commercial partnerships, and seasonal community activations across PekanbaruXchange.',
           responsibilities: [
@@ -179,36 +223,16 @@ export const careerV2Data: Record<HomeLanguage, CareerV2Content> = {
           ],
         },
         {
-          id: 'fpa-analyst',
-          title: 'Financial Planning & Analysis (FP&A) Analyst',
-          department: 'finance',
-          departmentLabel: 'Finance',
-          location: 'jakarta',
-          locationLabel: 'Jakarta',
-          entity: 'PT Halla Mohana · Head Office',
-          employmentType: 'Full-time',
-          summary:
-            'Deliver management reporting, budgeting, and operational performance insights aligned with TMT Group standards.',
-          responsibilities: [
-            'Prepare monthly financial performance dashboards, budget variance analysis, and rolling forecasts.',
-            'Partner with Pekanbaru hotel and mall finance teams to monitor revenue, capex, and operating efficiency.',
-            'Support corporate governance reporting and strategic investment modeling under MahaDasha supervision.',
-          ],
-          qualifications: [
-            'Bachelor degree in Accounting, Finance, or Economics.',
-            'Minimum 2 years experience in FP&A, financial reporting, or corporate finance (hospitality/property is a plus).',
-            'Advanced financial modeling skills and strong analytical precision.',
-          ],
-        },
-        {
           id: 'chef-de-cuisine',
           title: 'Chef de Cuisine',
+          unit: 'fox-hotel',
           department: 'culinary',
           departmentLabel: 'Culinary & F&B',
-          location: 'pekanbaru',
           locationLabel: 'Pekanbaru',
-          entity: 'FOX Hotel Pekanbaru',
+          entity: 'FOX HARRIS Hotel Pekanbaru',
           employmentType: 'Full-time',
+          hrdLabel: CAREER_HRD_WHATSAPP['fox-hotel'].hrdLabelEn,
+          hrdPhoneDisplay: CAREER_HRD_WHATSAPP['fox-hotel'].display,
           summary:
             'Direct culinary standards, seasonal menu innovation, and banquet execution at WTF Restaurant and MICE venues.',
           responsibilities: [
@@ -225,22 +249,24 @@ export const careerV2Data: Record<HomeLanguage, CareerV2Content> = {
         {
           id: 'building-engineering-supervisor',
           title: 'Building & Facilities Engineering Supervisor',
+          unit: 'pekanbaruxchange',
           department: 'operations',
           departmentLabel: 'Operations',
-          location: 'pekanbaru',
           locationLabel: 'Pekanbaru',
-          entity: 'PekanbaruXchange & FOX Hotel',
+          entity: 'PekanbaruXchange',
           employmentType: 'Full-time',
+          hrdLabel: CAREER_HRD_WHATSAPP.pekanbaruxchange.hrdLabelEn,
+          hrdPhoneDisplay: CAREER_HRD_WHATSAPP.pekanbaruxchange.display,
           summary:
-            'Oversee preventive MEP maintenance, building safety systems, and energy reliability across our integrated complex.',
+            'Oversee preventive MEP maintenance, building safety systems, and energy reliability across PekanbaruXchange Mall.',
           responsibilities: [
             'Manage preventive maintenance schedules for HVAC, electrical, plumbing, fire safety, and elevator systems.',
-            'Coordinate rapid technical response supporting uninterrupted mall retail operations and hotel guest comfort.',
-            'Ensure workplace safety compliance and vendor supervision during repair or fit-out projects.',
+            'Coordinate rapid technical response supporting uninterrupted mall retail operations and tenant readiness.',
+            'Ensure workplace safety compliance and vendor supervision during repair or tenant fit-out projects.',
           ],
           qualifications: [
             'Diploma or Bachelor degree in Mechanical, Electrical, or Building Engineering.',
-            'Minimum 3 years supervisory experience in hotel, shopping mall, or commercial building maintenance.',
+            'Minimum 3 years supervisory experience in shopping mall or commercial building maintenance.',
             'Proficient in MEP troubleshooting, safety standards, and energy management.',
           ],
         },
@@ -248,45 +274,52 @@ export const careerV2Data: Record<HomeLanguage, CareerV2Content> = {
     },
     talentPool: {
       heading: 'Do not see a matching position yet?',
-      body: 'We welcome driven professionals in hospitality, retail leasing, engineering, and corporate functions. Submit your CV to our talent pool for upcoming openings.',
-      ctaLabel: 'Submit General Application',
-      generalRoleValue: 'General Talent Pool',
+      body: 'Choose your preferred unit below to contact the dedicated HRD team directly via WhatsApp for general applications and upcoming vacancies.',
+      foxHotelCtaLabel: 'WhatsApp HRD FOX Hotel',
+      mallCtaLabel: 'WhatsApp HRD PekanbaruXchange',
+      foxHotelDirectMessage:
+        'Hello HRD FOX HARRIS Hotel Pekanbaru, I would like to submit a general application and inquire about upcoming career opportunities at FOX HARRIS Hotel Pekanbaru.',
+      mallDirectMessage:
+        'Hello HRD PekanbaruXchange, I would like to submit a general application and inquire about upcoming career opportunities at PekanbaruXchange Mall.',
+      generalRoleValue: 'General Application',
       disclaimer:
         'Recruitment Notice: PT Halla Mohana never charges candidates any fee for interviews, administration, or travel at any stage of the recruitment process.',
     },
     dialog: {
       overviewTab: 'Role Details',
-      applyTab: 'Application Form',
+      applyTab: 'Apply via WhatsApp',
       responsibilitiesHeading: 'Key Responsibilities',
       qualificationsHeading: 'Qualifications',
-      proceedToApplyLabel: 'Proceed to Application',
+      hrdDirectNote: 'Dedicated HRD WhatsApp',
+      chatWhatsappLabel: 'Direct WhatsApp HRD',
+      proceedToApplyLabel: 'Fill Details & Open WhatsApp',
       closeLabel: 'Close career dialog',
-      formHeading: 'Submit Your Application',
+      formHeading: 'Apply via WhatsApp HRD',
+      unitLabel: 'Target Unit',
       fullNameLabel: 'Full Name',
       fullNamePlaceholder: 'Your full name',
       emailLabel: 'Email Address',
       emailPlaceholder: 'name@email.com',
-      phoneLabel: 'Phone Number',
+      phoneLabel: 'WhatsApp / Phone Number',
       phonePlaceholder: '+62 812 0000 0000',
       positionLabel: 'Position Applied',
       positionPlaceholder: 'Select a position',
-      cvLabel: 'Resume / CV',
-      cvPrompt: 'Drag and drop your CV here, or',
-      cvBrowse: 'browse file',
-      cvHint: 'PDF, DOC, DOCX up to 5 MB',
       noteLabel: 'Brief Introduction',
-      notePlaceholder: 'Share relevant experience, availability, or why you would like to join PT Halla Mohana',
-      submitLabel: 'Submit Application',
-      successTitle: 'Application Received',
+      notePlaceholder: 'Share relevant experience and availability',
+      cvReminderNote:
+        'Submitting this form opens WhatsApp directly to the unit HRD with your application summary pre-filled. You can attach your PDF CV directly inside the WhatsApp chat.',
+      submitLabel: 'Continue to WhatsApp HRD',
+      successTitle: 'Redirecting to WhatsApp HRD',
       successBody:
-        'Thank you for applying to PT Halla Mohana. Our recruitment team will review your profile and reach out to shortlisted candidates.',
+        'Your application summary is ready in WhatsApp. Please send the message and attach your CV directly to the HRD chat.',
+      openWhatsappAgainLabel: 'Open WhatsApp HRD',
       doneLabel: 'Done',
     },
   },
   id: {
     metaTitle: 'Karier | PT Halla Mohana',
     metaDescription:
-      'Bangun karier bermakna di bidang perhotelan dan pengembangan properti komersial bersama PT Halla Mohana di Jakarta dan Pekanbaru.',
+      'Bangun karier bermakna di FOX HARRIS Hotel Pekanbaru atau Mal PekanbaruXchange di bawah PT Halla Mohana.',
     hero: {
       breadcrumbHome: 'Beranda',
       breadcrumbCurrent: 'Karier',
@@ -301,41 +334,42 @@ export const careerV2Data: Record<HomeLanguage, CareerV2Content> = {
       missionQuote:
         'Menjadi misi utama kami di Halla Mohana untuk senantiasa menciptakan peluang kerja yang bermakna dan menantang bagi sebanyak mungkin talenta lokal.',
       closingStatement:
-        'Bergabunglah bersama tim kami di Jakarta dan Pekanbaru untuk menghadirkan ruang perhotelan serta properti komersial modern. Pantau terus lowongan yang tersedia maupun peluang mendatang.',
+        'Jelajahi peluang karier pada dua unit operasional kami di Pekanbaru — FOX HARRIS Hotel Pekanbaru dan PekanbaruXchange — lalu hubungi langsung tim HRD masing-masing melalui WhatsApp.',
     },
     vacancies: {
       heading: 'Lowongan Tersedia',
+      unitPlaceholder: 'Semua Unit',
       departmentPlaceholder: 'Semua Departemen',
-      locationPlaceholder: 'Semua Lokasi',
       searchPlaceholder: 'Cari posisi atau kata kunci',
       searchAriaLabel: 'Cari lowongan tersedia',
       resetFiltersLabel: 'Reset filter',
       emptyTitle: 'Belum ada posisi yang sesuai',
       emptySubtitle:
-        'Coba ubah filter departemen, lokasi, atau kata kunci pencarian, atau kirimkan lamaran umum di bawah ini.',
-      applyCtaLabel: 'Lamar Sekarang',
+        'Coba ubah filter unit, departemen, atau kata kunci pencarian, atau hubungi tim HRD masing-masing lewat WhatsApp di bawah ini.',
+      applyCtaLabel: 'Lamar via WhatsApp',
+      units: [
+        { id: 'all', label: 'Semua Unit' },
+        { id: 'fox-hotel', label: 'FOX HARRIS Hotel Pekanbaru' },
+        { id: 'pekanbaruxchange', label: 'PekanbaruXchange (Mal)' },
+      ],
       departments: [
         { id: 'all', label: 'Semua Departemen' },
         { id: 'operations', label: 'Operasional' },
         { id: 'marketing', label: 'Komersial & Pemasaran' },
-        { id: 'finance', label: 'Keuangan' },
         { id: 'culinary', label: 'Kuliner & F&B' },
-      ],
-      locations: [
-        { id: 'all', label: 'Semua Lokasi' },
-        { id: 'pekanbaru', label: 'Pekanbaru' },
-        { id: 'jakarta', label: 'Jakarta' },
       ],
       jobs: [
         {
           id: 'front-office-manager',
           title: 'Front Office Manager',
+          unit: 'fox-hotel',
           department: 'operations',
           departmentLabel: 'Operasional',
-          location: 'pekanbaru',
           locationLabel: 'Pekanbaru',
-          entity: 'FOX Hotel Pekanbaru',
+          entity: 'FOX HARRIS Hotel Pekanbaru',
           employmentType: 'Penuh Waktu',
+          hrdLabel: CAREER_HRD_WHATSAPP['fox-hotel'].hrdLabelId,
+          hrdPhoneDisplay: CAREER_HRD_WHATSAPP['fox-hotel'].display,
           summary:
             'Memimpin operasional harian front desk, concierge, dan layanan tamu pada hotel bisnis 225 kamar kami.',
           responsibilities: [
@@ -352,12 +386,14 @@ export const careerV2Data: Record<HomeLanguage, CareerV2Content> = {
         {
           id: 'retail-leasing-marketing',
           title: 'Retail Leasing & Marketing Executive',
+          unit: 'pekanbaruxchange',
           department: 'marketing',
           departmentLabel: 'Komersial & Pemasaran',
-          location: 'pekanbaru',
           locationLabel: 'Pekanbaru',
           entity: 'PekanbaruXchange',
           employmentType: 'Penuh Waktu',
+          hrdLabel: CAREER_HRD_WHATSAPP.pekanbaruxchange.hrdLabelId,
+          hrdPhoneDisplay: CAREER_HRD_WHATSAPP.pekanbaruxchange.display,
           summary:
             'Mengembangkan akuisisi tenant, kemitraan komersial, serta program aktivasi komunitas di PekanbaruXchange.',
           responsibilities: [
@@ -372,36 +408,16 @@ export const careerV2Data: Record<HomeLanguage, CareerV2Content> = {
           ],
         },
         {
-          id: 'fpa-analyst',
-          title: 'Financial Planning & Analysis (FP&A) Analyst',
-          department: 'finance',
-          departmentLabel: 'Keuangan',
-          location: 'jakarta',
-          locationLabel: 'Jakarta',
-          entity: 'PT Halla Mohana · Kantor Pusat',
-          employmentType: 'Penuh Waktu',
-          summary:
-            'Menyusun laporan manajemen, penganggaran, dan analisis kinerja operasional sesuai standar Grup TMT.',
-          responsibilities: [
-            'Menyusun dashboard kinerja keuangan bulanan, analisis varians anggaran, serta proyeksi berkala.',
-            'Berkolaborasi dengan tim keuangan hotel dan mal di Pekanbaru untuk memantau pendapatan, capex, dan efisiensi biaya.',
-            'Mendukung pelaporan tata kelola korporasi dan pemodelan investasi di bawah supervisi MahaDasha.',
-          ],
-          qualifications: [
-            'Sarjana (S1) Akuntansi, Keuangan, atau Ilmu Ekonomi.',
-            'Pengalaman minimal 2 tahun di bidang FP&A, pelaporan keuangan, atau keuangan korporasi.',
-            'Mahir dalam pemodelan keuangan dengan ketelitian analitis yang tinggi.',
-          ],
-        },
-        {
           id: 'chef-de-cuisine',
           title: 'Chef de Cuisine',
+          unit: 'fox-hotel',
           department: 'culinary',
           departmentLabel: 'Kuliner & F&B',
-          location: 'pekanbaru',
           locationLabel: 'Pekanbaru',
-          entity: 'FOX Hotel Pekanbaru',
+          entity: 'FOX HARRIS Hotel Pekanbaru',
           employmentType: 'Penuh Waktu',
+          hrdLabel: CAREER_HRD_WHATSAPP['fox-hotel'].hrdLabelId,
+          hrdPhoneDisplay: CAREER_HRD_WHATSAPP['fox-hotel'].display,
           summary:
             'Memimpin standar kuliner, inovasi menu musiman, serta eksekusi jamuan di Restoran WTF dan area MICE.',
           responsibilities: [
@@ -418,22 +434,24 @@ export const careerV2Data: Record<HomeLanguage, CareerV2Content> = {
         {
           id: 'building-engineering-supervisor',
           title: 'Building & Facilities Engineering Supervisor',
+          unit: 'pekanbaruxchange',
           department: 'operations',
           departmentLabel: 'Operasional',
-          location: 'pekanbaru',
           locationLabel: 'Pekanbaru',
-          entity: 'PekanbaruXchange & FOX Hotel',
+          entity: 'PekanbaruXchange',
           employmentType: 'Penuh Waktu',
+          hrdLabel: CAREER_HRD_WHATSAPP.pekanbaruxchange.hrdLabelId,
+          hrdPhoneDisplay: CAREER_HRD_WHATSAPP.pekanbaruxchange.display,
           summary:
-            'Mengawasi pemeliharaan preventif MEP, sistem keselamatan gedung, serta keandalan utilitas kawasan terpadu.',
+            'Mengawasi pemeliharaan preventif MEP, sistem keselamatan gedung, serta keandalan utilitas Mal PekanbaruXchange.',
           responsibilities: [
             'Mengelola jadwal pemeliharaan preventif untuk sistem HVAC, kelistrikan, perpipaan, proteksi kebakaran, dan lift.',
-            'Mengoordinasikan respons teknis cepat demi kelancaran operasional tenant mal serta kenyamanan tamu hotel.',
-            'Memastikan kepatuhan keselamatan kerja (K3) dan pengawasan vendor selama proyek perbaikan maupun fit-out.',
+            'Mengoordinasikan respons teknis cepat demi kelancaran operasional tenant mal serta kesiapan area komersial.',
+            'Memastikan kepatuhan keselamatan kerja (K3) dan pengawasan vendor selama proyek perbaikan maupun fit-out tenant.',
           ],
           qualifications: [
             'Diploma atau Sarjana Teknik Mesin, Teknik Elektro, atau Teknik Bangunan.',
-            'Pengalaman supervisi minimal 3 tahun di bidang pemeliharaan gedung hotel, mal, atau properti komersial.',
+            'Pengalaman supervisi minimal 3 tahun di bidang pemeliharaan gedung mal atau properti komersial.',
             'Menguasai troubleshooting MEP, standar keselamatan gedung, serta manajemen energi.',
           ],
         },
@@ -441,38 +459,45 @@ export const careerV2Data: Record<HomeLanguage, CareerV2Content> = {
     },
     talentPool: {
       heading: 'Belum menemukan posisi yang sesuai?',
-      body: 'Kami selalu terbuka bagi profesional berdedikasi di bidang perhotelan, leasing ritel, teknik bangunan, maupun fungsi korporasi. Kirimkan CV Anda ke talent pool kami untuk peluang mendatang.',
-      ctaLabel: 'Kirim Lamaran Umum',
-      generalRoleValue: 'Talent Pool Umum',
+      body: 'Pilih unit penempatan tujuan Anda untuk langsung menghubungi tim HRD terkait melalui WhatsApp guna lamaran umum maupun informasi lowongan mendatang.',
+      foxHotelCtaLabel: 'WhatsApp HRD FOX Hotel',
+      mallCtaLabel: 'WhatsApp HRD PekanbaruXchange',
+      foxHotelDirectMessage:
+        'Halo HRD FOX HARRIS Hotel Pekanbaru, saya ingin mengajukan lamaran umum dan menanyakan informasi lowongan kerja di FOX HARRIS Hotel Pekanbaru.',
+      mallDirectMessage:
+        'Halo HRD PekanbaruXchange, saya ingin mengajukan lamaran umum dan menanyakan informasi lowongan kerja di Mal PekanbaruXchange.',
+      generalRoleValue: 'Lamaran Umum',
       disclaimer:
         'Pemberitahuan Rekrutmen: PT Halla Mohana tidak pernah memungut biaya apa pun dari kandidat untuk wawancara, administrasi, maupun perjalanan pada seluruh tahapan seleksi.',
     },
     dialog: {
       overviewTab: 'Detail Posisi',
-      applyTab: 'Formulir Lamaran',
+      applyTab: 'Lamar via WhatsApp',
       responsibilitiesHeading: 'Tanggung Jawab Utama',
       qualificationsHeading: 'Kualifikasi',
-      proceedToApplyLabel: 'Lanjut ke Formulir Lamaran',
+      hrdDirectNote: 'WhatsApp HRD Unit',
+      chatWhatsappLabel: 'Chat Langsung WhatsApp HRD',
+      proceedToApplyLabel: 'Isi Data & Lanjut ke WhatsApp',
       closeLabel: 'Tutup dialog karier',
-      formHeading: 'Kirim Lamaran Anda',
+      formHeading: 'Lamar via WhatsApp HRD',
+      unitLabel: 'Unit Tujuan',
       fullNameLabel: 'Nama Lengkap',
       fullNamePlaceholder: 'Nama lengkap Anda',
       emailLabel: 'Alamat Email',
       emailPlaceholder: 'nama@email.com',
-      phoneLabel: 'Nomor Telepon',
+      phoneLabel: 'Nomor WhatsApp / Telepon',
       phonePlaceholder: '+62 812 0000 0000',
       positionLabel: 'Posisi yang Dilamar',
       positionPlaceholder: 'Pilih posisi',
-      cvLabel: 'Resume / CV',
-      cvPrompt: 'Tarik dan lepas file CV di sini, atau',
-      cvBrowse: 'pilih file',
-      cvHint: 'PDF, DOC, DOCX maksimal 5 MB',
       noteLabel: 'Pengantar Singkat',
-      notePlaceholder: 'Ceritakan pengalaman relevan, kesiapan bergabung, atau motivasi Anda melamar ke PT Halla Mohana',
-      submitLabel: 'Kirim Lamaran',
-      successTitle: 'Lamaran Diterima',
+      notePlaceholder: 'Ceritakan pengalaman relevan dan kesiapan bergabung Anda',
+      cvReminderNote:
+        'Setelah dikirim, WhatsApp akan terbuka langsung ke nomor HRD unit terkait dengan ringkasan lamaran Anda. Lampirkan CV (PDF) langsung di chat WhatsApp.',
+      submitLabel: 'Lanjutkan ke WhatsApp HRD',
+      successTitle: 'Mengarahkan ke WhatsApp HRD',
       successBody:
-        'Terima kasih telah melamar di PT Halla Mohana. Tim rekrutmen kami akan meninjau profil Anda dan menghubungi kandidat yang memenuhi kualifikasi.',
+        'Ringkasan lamaran Anda sudah siap di WhatsApp. Silakan kirim pesan dan lampirkan CV Anda langsung di chat HRD.',
+      openWhatsappAgainLabel: 'Buka WhatsApp HRD',
       doneLabel: 'Selesai',
     },
   },

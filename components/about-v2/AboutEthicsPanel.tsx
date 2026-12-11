@@ -41,10 +41,10 @@ export function AboutEthicsPanel({ data }: AboutEthicsPanelProps) {
       {/* Right Column: Official Verbatim Conduct Principles + Stakeholder Scope + WBS CTA */}
       <div className="about-ethics-right">
         <div className="about-ethics-principles">
-          {data.principles.map((principle, idx) => (
+          {data.principles.map((principle) => (
             <article
               key={principle.id}
-              className={`about-ethics-card${idx === 1 ? ' is-coral' : ''}`}
+              className="about-ethics-card"
               data-about-reveal=""
             >
               <div className="about-ethics-card-head">

@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useCallback } from 'react'
 import type {
   GeneralConfig,
   UserProfile,
@@ -18,37 +18,98 @@ import type {
   GalleryItem,
   CareerItem,
   CareerApplicant,
+  CMSBackupPayload,
+  CMSModuleName,
+  RolePermission,
 } from './cms-types'
 
-const STORAGE_KEY_PREFIX = 'hm_cms_'
+export const STORAGE_KEY_PREFIX = 'hm_cms_v2_'
+const CMS_SYNC_EVENT = 'hm-cms-v2-sync'
 
-// Default initial datasets
+export const ALL_CMS_KEYS = [
+  'general_config',
+  'user_profile',
+  'admin_users',
+  'admin_roles',
+  'active_role_name',
+  'activity_logs',
+  'pages',
+  'media_images',
+  'media_documents',
+  'banners',
+  'news',
+  'corporate_info',
+  'projects',
+  'contact_us',
+  'gallery',
+  'careers',
+  'applicants',
+] as const
+
+// Curated built-in verified public image library for instant picker access
+export const BUILTIN_PUBLIC_IMAGES: { name: string; url: string; group: string }[] = [
+  { name: 'PT Halla Mohana Logo (Color)', url: '/images/logo/logo.png', group: 'Brand' },
+  { name: 'PT Halla Mohana Logo (Dark BG)', url: '/images/logo/logo-dark-bg.png', group: 'Brand' },
+  { name: 'PekanbaruXchange Logo', url: '/images/mall/px-logo.png', group: 'Brand' },
+  { name: 'TMT & MahaDasha Company Structure', url: '/images/governance/company-structure-mahadasha.jpg', group: 'Governance' },
+  { name: 'FOX Hotel Modern Lobby', url: '/images/New-Asset/Hotel/Lobby.png', group: 'FOX Hotel' },
+  { name: 'FOX Hotel Infinity Pool', url: '/images/New-Asset/Hotel/Pool.png', group: 'FOX Hotel' },
+  { name: 'FOX Hotel Deluxe Room', url: '/images/New-Asset/Hotel/Deluxe.png', group: 'FOX Hotel' },
+  { name: 'FOX Hotel Deluxe Twin', url: '/images/New-Asset/Hotel/Deluxe%20-%20Twin.png', group: 'FOX Hotel' },
+  { name: 'FOX Hotel Restaurant', url: '/images/New-Asset/Hotel/Restaurant%201.png', group: 'FOX Hotel' },
+  { name: 'FOX Hotel Facade Landscape', url: '/images/hotel/overview-facade-landscape.jpg', group: 'FOX Hotel' },
+  { name: 'FOX Hotel Ballroom', url: '/images/hotel/ballroom-orange-fox.jpg', group: 'FOX Hotel' },
+  { name: 'FOX Hotel Meeting Boardroom', url: '/images/hotel/meeting-boardroom.jpg', group: 'FOX Hotel' },
+  { name: 'PekanbaruXchange Facade', url: '/images/New-Asset/Mall%20Photo/PX%20MALL.png', group: 'PekanbaruXchange' },
+  { name: 'PekanbaruXchange Atrium', url: '/images/New-Asset/Mall%20Photo/ATRIUM.png', group: 'PekanbaruXchange' },
+  { name: 'PekanbaruXchange Cinema XXI', url: '/images/New-Asset/Mall%20Photo/XXI%201.png', group: 'PekanbaruXchange' },
+  { name: 'PekanbaruXchange Alfresco', url: '/images/mall/alfresco-dining.jpg', group: 'PekanbaruXchange' },
+  { name: 'PekanbaruXchange Integrated Facade', url: '/images/mall/px-facade-integrated.jpg', group: 'PekanbaruXchange' },
+  { name: 'News — Whistle Blowing System', url: '/images/news/news-wbs-governance.jpg', group: 'News' },
+  { name: 'News — PX Alfresco Launch', url: '/images/news/news-px-alfresco-launch.jpg', group: 'News' },
+  { name: 'News — FOX Culinary Award', url: '/images/news/news-fox-culinary-award.jpg', group: 'News' },
+  { name: 'Career Hero Team', url: '/images/career/career-hero-team.jpg', group: 'People' },
+]
+
+// ==================== CLEAN INITIAL DATASETS (ZERO 404s, 100% ALIGNED WITH LIVE SITE) ====================
+
 export const initialGeneralConfig: GeneralConfig = {
   status: 'active',
+  maintenanceMessage:
+    'Website PT Halla Mohana sedang dalam pemeliharaan terjadwal. Untuk keperluan mendesak, hubungi tim kami melalui WhatsApp atau email resmi.',
   logo: '/images/logo/logo.png',
-  footerLogo: '/images/logo/logo-dark-bg.png',
-  copyright: '© 2026 PT Halla Mohana. All rights reserved. A subsidiary of TMT Group.',
-  checkIpLogin: true,
+  footerLogo: '/images/logo/logo.png',
+  companyStructureImage: '/images/governance/company-structure-mahadasha.jpg',
+  copyright: '© Copyright 2026 PT Halla Mohana. All Rights Reserved.',
+  checkIpLogin: false,
   allowedIps: ['127.0.0.1', '192.168.1.100', '10.0.4.15'],
   officeInfo: {
     address: 'Gedung TMT 1, 1st Floor, Jl. Cilandak KKO No. 1, Jakarta 12560, Indonesia',
-    phone: '+62 21 2997 6700',
-    fax: '+62 21 2997 6708',
+    phone: '+62-21-2997-6700',
+    fax: '+62-21-2997-6708',
   },
   sideOfficeInfo: {
-    address: 'Jalan Riau No. 147, Pekanbaru, Riau 28292, Indonesia',
+    address: 'Jl. Riau No. 147, Pekanbaru, Riau 28292, Indonesia',
     phone: '+62 761 741 5999',
     fax: '+62 761 741 5000',
   },
+  whatsappContacts: {
+    corporate: '6281176006700',
+    corporateDisplay: '+62 811-7600-6700',
+    foxHotel: '6281176005999',
+    foxHotelDisplay: '+62 811-7600-5999',
+    pekanbaruXchange: '6281176005000',
+    pekanbaruXchangeDisplay: '+62 811-7600-5000',
+  },
   autoSendEmail: {
     sendContactUs: 'info@hallamohana.co.id',
-    sendCareerApplicationTo: 'career@hallamohana.co.id',
+    sendCareerApplicationTo: 'hrd@hallamohana.co.id',
   },
 }
 
 export const initialUserProfile: UserProfile = {
   id: 'usr-1',
-  fullName: 'Calvin Pratama',
+  fullName: 'Calvin Umboh',
   email: 'calvin@hallamohana.co.id',
   role: 'Super Administrator',
   avatar: '/images/governance/director-utama.svg',
@@ -59,11 +120,11 @@ export const initialUserProfile: UserProfile = {
 export const initialAdminUsers: AdminUser[] = [
   {
     id: 'usr-1',
-    name: 'Calvin Pratama',
+    name: 'Calvin Umboh',
     email: 'calvin@hallamohana.co.id',
     role: 'Super Administrator',
     status: 'active',
-    lastLogin: '2026-10-09 07:15',
+    lastLogin: '2026-12-11 08:15',
     createdAt: '2025-01-10',
   },
   {
@@ -72,7 +133,7 @@ export const initialAdminUsers: AdminUser[] = [
     email: 'amanda@hallamohana.co.id',
     role: 'Editor & Marketing',
     status: 'active',
-    lastLogin: '2026-10-08 16:42',
+    lastLogin: '2026-12-10 16:42',
     createdAt: '2025-03-14',
   },
   {
@@ -81,16 +142,16 @@ export const initialAdminUsers: AdminUser[] = [
     email: 'budi.hr@hallamohana.co.id',
     role: 'HR Specialist',
     status: 'active',
-    lastLogin: '2026-10-07 11:20',
+    lastLogin: '2026-12-10 11:20',
     createdAt: '2025-05-20',
   },
   {
     id: 'usr-4',
     name: 'Denny Kusuma',
-    email: 'denny.guest@hallamohana.co.id',
+    email: 'denny.viewer@hallamohana.co.id',
     role: 'Viewer',
-    status: 'inactive',
-    lastLogin: '2026-09-28 09:12',
+    status: 'active',
+    lastLogin: '2026-12-09 09:12',
     createdAt: '2025-08-01',
   },
 ]
@@ -99,8 +160,8 @@ export const initialRoles: AdminRole[] = [
   {
     id: 'role-1',
     name: 'Super Administrator',
-    description: 'Full unconstrained privileges across all website modules and CMS settings.',
-    userCount: 2,
+    description: 'Full unconstrained privileges across all website modules, WhatsApp routing, and CMS settings.',
+    userCount: 1,
     permissions: [
       { module: 'General Config', canView: true, canCreate: true, canEdit: true, canDelete: true, canToggleVisibility: true },
       { module: 'User Management', canView: true, canCreate: true, canEdit: true, canDelete: true, canToggleVisibility: true },
@@ -118,8 +179,8 @@ export const initialRoles: AdminRole[] = [
   {
     id: 'role-2',
     name: 'Editor & Marketing',
-    description: 'Can manage and publish news, banners, media, corporate info, and projects.',
-    userCount: 3,
+    description: 'Can manage and publish news, banners, media, corporate info, gallery, and projects.',
+    userCount: 1,
     permissions: [
       { module: 'General Config', canView: true, canCreate: false, canEdit: false, canDelete: false, canToggleVisibility: false },
       { module: 'User Management', canView: false, canCreate: false, canEdit: false, canDelete: false, canToggleVisibility: false },
@@ -129,7 +190,7 @@ export const initialRoles: AdminRole[] = [
       { module: 'News & Media', canView: true, canCreate: true, canEdit: true, canDelete: true, canToggleVisibility: true },
       { module: 'Corporate Info', canView: true, canCreate: true, canEdit: true, canDelete: false, canToggleVisibility: true },
       { module: 'Manage Project', canView: true, canCreate: true, canEdit: true, canDelete: false, canToggleVisibility: true },
-      { module: 'Contact Inquiries', canView: true, canCreate: false, canEdit: false, canDelete: false, canToggleVisibility: false },
+      { module: 'Contact Inquiries', canView: true, canCreate: false, canEdit: true, canDelete: false, canToggleVisibility: true },
       { module: 'Gallery', canView: true, canCreate: true, canEdit: true, canDelete: true, canToggleVisibility: true },
       { module: 'Careers', canView: true, canCreate: false, canEdit: false, canDelete: false, canToggleVisibility: false },
     ],
@@ -137,20 +198,39 @@ export const initialRoles: AdminRole[] = [
   {
     id: 'role-3',
     name: 'HR Specialist',
-    description: 'Specialized role for managing vacancies and processing incoming candidate resumes.',
-    userCount: 2,
+    description: 'Dedicated recruitment role for FOX HARRIS Hotel Pekanbaru and PekanbaruXchange vacancies & applicants.',
+    userCount: 1,
     permissions: [
-      { module: 'General Config', canView: false, canCreate: false, canEdit: false, canDelete: false, canToggleVisibility: false },
+      { module: 'General Config', canView: true, canCreate: false, canEdit: false, canDelete: false, canToggleVisibility: false },
       { module: 'User Management', canView: false, canCreate: false, canEdit: false, canDelete: false, canToggleVisibility: false },
       { module: 'Page Navigation', canView: false, canCreate: false, canEdit: false, canDelete: false, canToggleVisibility: false },
       { module: 'Media Library', canView: true, canCreate: true, canEdit: false, canDelete: false, canToggleVisibility: false },
       { module: 'Banners', canView: false, canCreate: false, canEdit: false, canDelete: false, canToggleVisibility: false },
-      { module: 'News & Media', canView: false, canCreate: false, canEdit: false, canDelete: false, canToggleVisibility: false },
+      { module: 'News & Media', canView: true, canCreate: false, canEdit: false, canDelete: false, canToggleVisibility: false },
       { module: 'Corporate Info', canView: false, canCreate: false, canEdit: false, canDelete: false, canToggleVisibility: false },
       { module: 'Manage Project', canView: false, canCreate: false, canEdit: false, canDelete: false, canToggleVisibility: false },
       { module: 'Contact Inquiries', canView: false, canCreate: false, canEdit: false, canDelete: false, canToggleVisibility: false },
       { module: 'Gallery', canView: false, canCreate: false, canEdit: false, canDelete: false, canToggleVisibility: false },
       { module: 'Careers', canView: true, canCreate: true, canEdit: true, canDelete: true, canToggleVisibility: true },
+    ],
+  },
+  {
+    id: 'role-4',
+    name: 'Viewer',
+    description: 'Read-only access across content modules for auditing and stakeholder preview.',
+    userCount: 1,
+    permissions: [
+      { module: 'General Config', canView: true, canCreate: false, canEdit: false, canDelete: false, canToggleVisibility: false },
+      { module: 'User Management', canView: true, canCreate: false, canEdit: false, canDelete: false, canToggleVisibility: false },
+      { module: 'Page Navigation', canView: true, canCreate: false, canEdit: false, canDelete: false, canToggleVisibility: false },
+      { module: 'Media Library', canView: true, canCreate: false, canEdit: false, canDelete: false, canToggleVisibility: false },
+      { module: 'Banners', canView: true, canCreate: false, canEdit: false, canDelete: false, canToggleVisibility: false },
+      { module: 'News & Media', canView: true, canCreate: false, canEdit: false, canDelete: false, canToggleVisibility: false },
+      { module: 'Corporate Info', canView: true, canCreate: false, canEdit: false, canDelete: false, canToggleVisibility: false },
+      { module: 'Manage Project', canView: true, canCreate: false, canEdit: false, canDelete: false, canToggleVisibility: false },
+      { module: 'Contact Inquiries', canView: true, canCreate: false, canEdit: false, canDelete: false, canToggleVisibility: false },
+      { module: 'Gallery', canView: true, canCreate: false, canEdit: false, canDelete: false, canToggleVisibility: false },
+      { module: 'Careers', canView: true, canCreate: false, canEdit: false, canDelete: false, canToggleVisibility: false },
     ],
   },
 ]
@@ -159,124 +239,123 @@ export const initialActivityLogs: ActivityLog[] = [
   {
     id: 'log-1',
     userId: 'usr-1',
-    userName: 'Calvin Pratama',
-    action: 'Updated General Config',
+    userName: 'Calvin Umboh',
+    action: 'Updated WhatsApp HRD & Corporate Routing',
     module: 'General Config',
     ipAddress: '127.0.0.1',
-    timestamp: '2026-10-09 07:35:12',
+    timestamp: '2026-12-11 20:20',
     status: 'success',
-    details: 'Changed contact telephone and verified IP login protection.',
+    details: 'Configured separate HRD WhatsApp contacts for FOX Hotel and PekanbaruXchange.',
   },
   {
     id: 'log-2',
-    userId: 'usr-2',
-    userName: 'Amanda Rahmawati',
-    action: 'Published News Article',
-    module: 'News',
-    ipAddress: '192.168.1.100',
-    timestamp: '2026-10-08 15:40:22',
+    userId: 'usr-1',
+    userName: 'Calvin Umboh',
+    action: 'Updated Company Structure Chart',
+    module: 'General Config',
+    ipAddress: '127.0.0.1',
+    timestamp: '2026-12-11 20:08',
     status: 'success',
-    details: 'Published article "Whistle Blowing System".',
+    details: 'Set official TMT Group & MahaDasha organizational structure chart image.',
   },
   {
     id: 'log-3',
-    userId: 'usr-1',
-    userName: 'Calvin Pratama',
-    action: 'Toggled Banner Visibility',
-    module: 'Banners',
-    ipAddress: '127.0.0.1',
-    timestamp: '2026-10-08 14:12:05',
+    userId: 'usr-2',
+    userName: 'Amanda Rahmawati',
+    action: 'Published News Article',
+    module: 'News & Media',
+    ipAddress: '192.168.1.100',
+    timestamp: '2026-12-10 15:40',
     status: 'success',
-    details: 'Activated "Kuala Lumpur" hero video slide.',
+    details: 'Verified "Whistle Blowing System" corporate governance notice.',
   },
   {
     id: 'log-4',
     userId: 'usr-3',
     userName: 'Budi Santoso',
-    action: 'Created Career Position',
+    action: 'Updated Career Units',
     module: 'Careers',
     ipAddress: '10.0.4.15',
-    timestamp: '2026-10-07 10:25:31',
+    timestamp: '2026-12-10 10:25',
     status: 'success',
-    details: 'Added "Front Office Manager" in Jakarta.',
-  },
-  {
-    id: 'log-5',
-    userId: 'usr-4',
-    userName: 'Denny Kusuma',
-    action: 'Failed Login Attempt',
-    module: 'Authentication',
-    ipAddress: '182.253.11.45',
-    timestamp: '2026-10-06 21:04:18',
-    status: 'warning',
-    details: 'IP not in allowed list for restricted login.',
+    details: 'Aligned open positions strictly to FOX HARRIS Hotel Pekanbaru and PekanbaruXchange.',
   },
 ]
 
 export const initialPages: PageAdminItem[] = [
-  { id: 'page-1', no: 1, title: 'Home', navigation: '/', createdTime: '2025-01-01', updated: '2026-10-05', visibility: true, order: 1 },
-  { id: 'page-2', no: 2, title: 'About Us', navigation: '/about', createdTime: '2025-01-01', updated: '2026-10-05', visibility: true, order: 2 },
-  { id: 'page-3', no: 3, title: 'Properties', navigation: '/properties', createdTime: '2025-01-01', updated: '2026-10-05', visibility: true, order: 3 },
-  { id: 'page-4', no: 4, title: 'Gallery', navigation: '/gallery', createdTime: '2025-01-01', updated: '2026-10-05', visibility: true, order: 4 },
-  { id: 'page-5', no: 5, title: 'News', navigation: '/news', createdTime: '2025-01-01', updated: '2026-10-05', visibility: true, order: 5 },
-  { id: 'page-6', no: 6, title: 'Career', navigation: '/career', createdTime: '2025-01-01', updated: '2026-10-05', visibility: true, order: 6 },
-  { id: 'page-7', no: 7, title: 'Contact Us', navigation: '/contact', createdTime: '2025-01-01', updated: '2026-10-05', visibility: true, order: 7 },
+  { id: 'page-1', no: 1, title: 'Home', titleId: 'Beranda', navigation: '/', createdTime: '2025-01-01', updated: '2026-12-11', visibility: true, order: 1 },
+  { id: 'page-2', no: 2, title: 'About', titleId: 'Tentang', navigation: '/about', createdTime: '2025-01-01', updated: '2026-12-11', visibility: true, order: 2 },
+  { id: 'page-3', no: 3, title: 'Properties', titleId: 'Properti', navigation: '/properties', createdTime: '2025-01-01', updated: '2026-12-11', visibility: true, order: 3 },
+  { id: 'page-4', no: 4, title: 'Gallery', titleId: 'Galeri', navigation: '/gallery', createdTime: '2025-01-01', updated: '2026-12-11', visibility: true, order: 4 },
+  { id: 'page-5', no: 5, title: 'News', titleId: 'Berita', navigation: '/news', createdTime: '2025-01-01', updated: '2026-12-11', visibility: true, order: 5 },
+  { id: 'page-6', no: 6, title: 'Career', titleId: 'Karier', navigation: '/career', createdTime: '2025-01-01', updated: '2026-12-11', visibility: true, order: 6 },
 ]
 
 export const initialMediaImages: MediaImage[] = [
   {
     id: 'img-1',
     name: 'logo.png',
-    directory: '/public/images/logo/',
+    directory: '/images/logo/',
     url: '/images/logo/logo.png',
-    size: '84 KB',
-    dimensions: '600x240',
-    uploadedBy: 'Calvin Pratama',
-    uploadedAt: '2026-09-01 10:15',
+    size: '42 KB',
+    dimensions: '600x567',
+    uploadedBy: 'Calvin Umboh',
+    uploadedAt: '2026-12-01 10:15',
     connectedToCarousel: false,
   },
   {
     id: 'img-2',
-    name: 'exterior-drone.jpg',
-    directory: '/public/images/hotel/',
-    url: '/images/hotel/exterior-drone.jpg',
-    size: '1.4 MB',
-    dimensions: '1920x1080',
-    uploadedBy: 'Amanda Rahmawati',
-    uploadedAt: '2026-09-12 14:20',
-    connectedToCarousel: true,
+    name: 'company-structure-mahadasha.jpg',
+    directory: '/images/governance/',
+    url: '/images/governance/company-structure-mahadasha.jpg',
+    size: '714 KB',
+    dimensions: '4182x2480',
+    uploadedBy: 'Calvin Umboh',
+    uploadedAt: '2026-12-11 20:06',
+    connectedToCarousel: false,
   },
   {
     id: 'img-3',
-    name: 'hero-px-mall.jpg',
-    directory: '/public/images/mall/',
-    url: '/images/mall/hero-px-mall.jpg',
-    size: '1.8 MB',
-    dimensions: '1920x1080',
+    name: 'Lobby.png',
+    directory: '/images/New-Asset/Hotel/',
+    url: '/images/New-Asset/Hotel/Lobby.png',
+    size: '1.6 MB',
+    dimensions: '1920x1280',
     uploadedBy: 'Amanda Rahmawati',
-    uploadedAt: '2026-09-15 11:45',
+    uploadedAt: '2026-12-05 14:20',
     connectedToCarousel: true,
   },
   {
     id: 'img-4',
-    name: 'rooftop-skypool-evening.jpg',
-    directory: '/public/images/hotel/',
-    url: '/images/hotel/rooftop-skypool-evening.jpg',
-    size: '1.2 MB',
-    dimensions: '1920x1080',
-    uploadedBy: 'Calvin Pratama',
-    uploadedAt: '2026-09-20 09:30',
-    connectedToCarousel: false,
+    name: 'ATRIUM.png',
+    directory: '/images/New-Asset/Mall Photo/',
+    url: '/images/New-Asset/Mall%20Photo/ATRIUM.png',
+    size: '1.8 MB',
+    dimensions: '1920x1280',
+    uploadedBy: 'Amanda Rahmawati',
+    uploadedAt: '2026-12-05 14:35',
+    connectedToCarousel: true,
   },
   {
     id: 'img-5',
     name: 'overview-facade-landscape.jpg',
-    directory: '/public/images/hotel/',
+    directory: '/images/hotel/',
     url: '/images/hotel/overview-facade-landscape.jpg',
-    size: '2.1 MB',
+    size: '1.9 MB',
     dimensions: '2560x1440',
-    uploadedBy: 'Calvin Pratama',
-    uploadedAt: '2026-10-01 08:00',
+    uploadedBy: 'Calvin Umboh',
+    uploadedAt: '2026-12-01 08:00',
+    connectedToCarousel: true,
+  },
+  {
+    id: 'img-6',
+    name: 'Pool.png',
+    directory: '/images/New-Asset/Hotel/',
+    url: '/images/New-Asset/Hotel/Pool.png',
+    size: '1.3 MB',
+    dimensions: '1920x1280',
+    uploadedBy: 'Amanda Rahmawati',
+    uploadedAt: '2026-12-06 09:30',
     connectedToCarousel: true,
   },
 ]
@@ -284,35 +363,35 @@ export const initialMediaImages: MediaImage[] = [
 export const initialMediaDocuments: MediaDocument[] = [
   {
     id: 'doc-1',
-    name: 'Halla_Mohana_Annual_Report_2025.pdf',
-    directory: '/public/docs/annual-reports/',
-    url: '/public/docs/annual-reports/Halla_Mohana_Annual_Report_2025.pdf',
-    size: '4.8 MB',
+    name: 'PT_Halla_Mohana_Code_of_Business_Conduct.pdf',
+    directory: '/docs/governance/',
+    url: '/about#code-of-ethics',
+    size: '1.2 MB',
     fileType: 'PDF Document',
-    uploadedBy: 'Calvin Pratama',
-    uploadedAt: '2026-03-30 16:00',
-    downloadCount: 142,
-  },
-  {
-    id: 'doc-2',
-    name: 'Whistle_Blowing_System_Guideline.pdf',
-    directory: '/public/docs/governance/',
-    url: '/public/docs/governance/Whistle_Blowing_System_Guideline.pdf',
-    size: '1.1 MB',
-    fileType: 'PDF Document',
-    uploadedBy: 'Calvin Pratama',
-    uploadedAt: '2026-04-12 11:20',
+    uploadedBy: 'Calvin Umboh',
+    uploadedAt: '2026-11-12 11:20',
     downloadCount: 89,
   },
   {
+    id: 'doc-2',
+    name: 'Whistle_Blowing_System_Policy_TMT_MahaDasha.pdf',
+    directory: '/docs/governance/',
+    url: '/news/whistle-blowing-system',
+    size: '1.1 MB',
+    fileType: 'PDF Document',
+    uploadedBy: 'Calvin Umboh',
+    uploadedAt: '2026-11-18 16:00',
+    downloadCount: 142,
+  },
+  {
     id: 'doc-3',
-    name: 'CSR_Program_Sustainability_Summary.pdf',
-    directory: '/public/docs/csr/',
-    url: '/public/docs/csr/CSR_Program_Sustainability_Summary.pdf',
+    name: 'PekanbaruXchange_Retail_Leasing_Fact_Sheet_2026.pdf',
+    directory: '/docs/commercial/',
+    url: '/properties#pekanbaruxchange',
     size: '2.4 MB',
     fileType: 'PDF Document',
     uploadedBy: 'Amanda Rahmawati',
-    uploadedAt: '2026-07-15 09:40',
+    uploadedAt: '2026-12-02 09:40',
     downloadCount: 67,
   },
 ]
@@ -320,42 +399,42 @@ export const initialMediaDocuments: MediaDocument[] = [
 export const initialBanners: BannerItem[] = [
   {
     id: 'bnr-1',
-    title: 'Kawasan Terpadu Jl. Riau',
-    subtitle: 'Building premium spaces for business travelers and urban lifestyle',
+    title: 'Kawasan Terpadu Jl. Riau No. 147',
+    subtitle: 'Uniting contemporary business hospitality, urban lifestyle retail, and family spaces in Pekanbaru.',
     mediaType: 'image',
     mediaUrl: '/images/hotel/overview-facade-landscape.jpg',
     targetUrl: '/properties',
-    ctaText: 'Explore Properties',
+    ctaText: 'View Properties',
     order: 1,
     visibility: true,
     createdTime: '2025-01-10',
-    updated: '2026-10-01',
+    updated: '2026-12-10',
   },
   {
     id: 'bnr-2',
-    title: 'FOX Harris Hotel Pekanbaru',
-    subtitle: 'Midscale luxury business hotel with 225 rooms, meeting rooms, and sky pool',
+    title: 'FOX HARRIS Hotel Pekanbaru',
+    subtitle: 'Four-star modern business hotel with 225 rooms, ballroom MICE venues, and rooftop infinity pool.',
     mediaType: 'image',
-    mediaUrl: '/images/hotel/exterior-drone.jpg',
-    targetUrl: '/about',
-    ctaText: 'Learn About Us',
+    mediaUrl: '/images/New-Asset/Hotel/Lobby.png',
+    targetUrl: '/properties#fox-hotel',
+    ctaText: 'Explore FOX Hotel',
     order: 2,
     visibility: true,
     createdTime: '2025-01-10',
-    updated: '2026-10-01',
+    updated: '2026-12-10',
   },
   {
     id: 'bnr-3',
-    title: 'Pekanbaru Xchange',
-    subtitle: 'Modern lifestyle shopping center seamlessly integrated with FOX Hotel',
+    title: 'PekanbaruXchange',
+    subtitle: 'Vibrant urban lifestyle mall seamlessly connected with FOX HARRIS Hotel Pekanbaru.',
     mediaType: 'image',
-    mediaUrl: '/images/mall/hero-px-mall.jpg',
-    targetUrl: '/gallery',
-    ctaText: 'View Gallery',
+    mediaUrl: '/images/New-Asset/Mall%20Photo/ATRIUM.png',
+    targetUrl: '/properties#pekanbaruxchange',
+    ctaText: 'Explore PekanbaruXchange',
     order: 3,
     visibility: true,
     createdTime: '2025-01-10',
-    updated: '2026-10-01',
+    updated: '2026-12-10',
   },
 ]
 
@@ -365,84 +444,51 @@ export const initialNews: NewsItem[] = [
     no: 1,
     title: 'Whistle Blowing System',
     url: 'whistle-blowing-system',
+    category: 'corporate',
+    location: 'Jakarta',
     date: '2022-12-02',
-    excerpt: 'Implementasi sistem pengaduan pelanggaran di lingkungan PT Halla Mohana untuk menjaga integritas.',
-    description: '<p>PT Halla Mohana dengan bangga mengumumkan implementasi <strong>Whistle Blowing System (WBS)</strong> sebagai bagian dari komitmen perusahaan terhadap tata kelola yang baik dan budaya integritas.</p><p>Sistem ini dirancang untuk memberikan saluran aman dan terpercaya bagi karyawan, mitra bisnis, dan pemangku kepentingan untuk melaporkan dugaan pelanggaran etika.</p>',
-    thumbnail: '/images/hotel/meeting-boardroom.jpg',
+    excerpt: 'PT Halla Mohana upholds ethical business governance under TMT Group and MahaDasha through a confidential Whistle Blowing System.',
+    description:
+      '<p>PT Halla Mohana is committed to conducting business professionally and ethically in accordance with the corporate culture and Code of Ethics of <strong>Tiara Marga Trakindo (TMT) Group</strong> and <strong>MahaDasha</strong>.</p><p>Our Whistle Blowing System provides a secure, independent, and confidential channel for employees, tenants, vendors, and stakeholders to report suspected violations of law, policy, or business conduct.</p>',
+    thumbnail: '/images/news/news-wbs-governance.jpg',
     createTime: '2022-12-02',
-    updated: '2026-09-15',
+    updated: '2026-12-01',
     visibility: true,
     author: 'Corporate Secretary',
   },
   {
     id: 'news-2',
     no: 2,
-    title: 'Company Anniversary & Gathering',
-    url: 'company-anniversary',
-    date: '2022-08-15',
-    excerpt: 'Perayaan hari jadi perusahaan yang ke-9 dengan berbagai acara kebersamaan dan refleksi pencapaian.',
-    description: '<p>Pada tanggal 15 Agustus 2022, PT Halla Mohana merayakan hari jadinya yang ke-9 dengan penuh kebanggaan dan semangat kebersamaan bersama seluruh staf dan mitra kerja.</p>',
-    thumbnail: '/images/hotel/ballroom-orange-fox.jpg',
-    createTime: '2022-08-15',
-    updated: '2026-08-15',
+    title: 'PekanbaruXchange Expands Lifestyle Dining & Alfresco Experience',
+    url: 'pekanbaruxchange-alfresco-lifestyle',
+    category: 'pekanbaruxchange',
+    location: 'Pekanbaru',
+    date: '2025-06-18',
+    excerpt: 'New national culinary anchors, alfresco promenade dining, and Cinema XXI solidify PekanbaruXchange as Pekanbaru’s preferred urban lifestyle hub.',
+    description:
+      '<p><strong>PekanbaruXchange</strong> continues to elevate urban retail and family dining along Jalan Riau No. 147 with an expanded tenant mix featuring Cinema XXI, J.CO, Wingstop, Fruit City, and dedicated outdoor alfresco spaces.</p>',
+    thumbnail: '/images/news/news-px-alfresco-launch.jpg',
+    createTime: '2025-06-18',
+    updated: '2026-10-12',
     visibility: true,
-    author: 'Corporate Communications',
+    author: 'Mall Marketing & Leasing',
   },
   {
     id: 'news-3',
     no: 3,
-    title: 'Strategic Partnership Announcement',
-    url: 'new-partnership-announcement',
-    date: '2022-03-16',
-    excerpt: 'Kerja sama strategis dengan operator hotel internasional untuk meningkatkan kualitas layanan.',
-    description: '<p>PT Halla Mohana dengan bangga mengumumkan kemitraan strategis baru dengan operator hotel internasional guna memperkuat posisi FOX Hotel Pekanbaru di pasar perhotelan regional.</p>',
-    thumbnail: '/images/hotel/bar-lounge-interior.jpg',
-    createTime: '2022-03-16',
-    updated: '2026-03-16',
+    title: 'FOX HARRIS Hotel Pekanbaru Celebrates Hospitality & Culinary Excellence',
+    url: 'fox-hotel-hospitality-recognition',
+    category: 'fox-hotel',
+    location: 'Pekanbaru',
+    date: '2025-09-10',
+    excerpt: 'Our 225-room hotel team continues setting regional service and culinary benchmarks for corporate MICE guests and business travelers.',
+    description:
+      '<p><strong>FOX HARRIS Hotel Pekanbaru</strong> achieved new milestones in guest satisfaction, culinary presentation at WTF Restaurant, and corporate MICE hospitality across Riau.</p>',
+    thumbnail: '/images/news/news-fox-culinary-award.jpg',
+    createTime: '2025-09-10',
+    updated: '2026-10-20',
     visibility: true,
-    author: 'Business Development',
-  },
-  {
-    id: 'news-4',
-    no: 4,
-    title: 'Hotel Renovation Complete / Deluxe Room',
-    url: 'hotel-renovation-complete',
-    date: '2021-11-01',
-    excerpt: 'FOX Hotel Pekanbaru selesai merenovasi kamar deluxe dengan fasilitas baru yang modern dan berkelas.',
-    description: '<p>Kami dengan bangga mengumumkan bahwa renovasi <strong>FOX Hotel Pekanbaru</strong> telah selesai dilaksanakan dengan standar hospitality tertinggi.</p>',
-    thumbnail: '/images/hotel/room-deluxe.jpg',
-    createTime: '2021-11-01',
-    updated: '2026-01-20',
-    visibility: true,
-    author: 'Project Management',
-  },
-  {
-    id: 'news-5',
-    no: 5,
-    title: 'New Retail Tenant at PX Atrium',
-    url: 'new-retail-tenant-px-atrium',
-    date: '2021-06-15',
-    excerpt: 'Ekspansi deretan tenant ritel dan lifestyle terkemuka di atrium Pekanbaru Xchange untuk melengkapi pengalaman belanja pengunjung.',
-    description: '<p>Pekanbaru Xchange menyambut kehadiran deretan tenant ritel baru berkelas nasional dan internasional di area koridor atrium utama.</p>',
-    thumbnail: '/images/mall/atrium-corridor.jpg',
-    createTime: '2021-06-15',
-    updated: '2026-01-20',
-    visibility: true,
-    author: 'Retail Relations',
-  },
-  {
-    id: 'news-6',
-    no: 6,
-    title: 'Family Entertainment Center',
-    url: 'family-entertainment-center',
-    date: '2021-01-18',
-    excerpt: 'Pembukaan wahana rekreasi dan hiburan keluarga baru di Pekanbaru Xchange menghadirkan destinasi liburan seru di pusat kota.',
-    description: '<p>Pekanbaru Xchange resmi menghadirkan zona hiburan keluarga (Family Entertainment Center) terbaru yang dilengkapi berbagai wahana permainan edukatif dan interaktif modern.</p>',
-    thumbnail: '/images/mall/family-entertainment.jpg',
-    createTime: '2021-01-18',
-    updated: '2026-01-20',
-    visibility: true,
-    author: 'Mall Operations',
+    author: 'Hospitality Communications',
   },
 ]
 
@@ -469,19 +515,19 @@ export const initialCorporateInfo: CorporateInfoItem[] = [
     updated: '2025-11-10',
     visibility: true,
     category: 'Governance & Compliance',
-    description: 'Laporan komprehensif kepatuhan dan implementasi GCG di seluruh unit bisnis.',
+    description: 'Laporan komprehensif kepatuhan dan implementasi GCG (TARIF) di seluruh unit bisnis.',
   },
   {
     id: 'corp-3',
     no: 3,
     date: '2025-07-01',
-    title: 'Board of Directors Resolution on Sustainability Roadmap 2030',
+    title: 'Board Resolution on Energy Efficiency & Sustainable Operations',
     url: 'sustainability-roadmap-resolution',
     createTime: '2025-07-01',
     updated: '2025-07-01',
     visibility: true,
     category: 'Board Resolution',
-    description: 'Keputusan Direksi terkait inisiatif pengurangan emisi karbon dan efisiensi energi di aset properti.',
+    description: 'Keputusan Direksi terkait efisiensi energi dan pengelolaan gedung ramah lingkungan di kompleks terpadu Pekanbaru.',
   },
 ]
 
@@ -489,38 +535,30 @@ export const initialProjects: ProjectItem[] = [
   {
     id: 'proj-1',
     no: 1,
-    title: 'FOX Hotel Pekanbaru',
+    slug: 'fox-hotel',
+    title: 'FOX HARRIS Hotel Pekanbaru',
     category: 'Hotel',
-    location: 'Pekanbaru, Riau',
-    image: '/images/hotel/showcase-hotel-facade.jpg',
+    location: 'Jl. Riau No. 147, Pekanbaru, Riau',
+    image: '/images/New-Asset/Hotel/Lobby.png',
     createTime: '2024-01-10',
-    updated: '2026-08-20',
+    updated: '2026-12-10',
     visibility: true,
-    description: 'Midscale luxury business hotel with 225 rooms, modern meeting rooms, and sky pool.',
+    description:
+      'Contemporary 4-star business hotel featuring 225 rooms, grand ballroom & MICE facilities, WTF Restaurant, and rooftop infinity sky pool.',
   },
   {
     id: 'proj-2',
     no: 2,
+    slug: 'pekanbaruxchange',
     title: 'PekanbaruXchange',
     category: 'Mall & Retail',
-    location: 'Pekanbaru, Riau',
-    image: '/images/mall/px-facade-integrated.jpg',
+    location: 'Jl. Riau No. 147, Pekanbaru, Riau',
+    image: '/images/New-Asset/Mall%20Photo/PX%20MALL.png',
     createTime: '2024-02-14',
-    updated: '2026-09-01',
+    updated: '2026-12-10',
     visibility: true,
-    description: 'Modern lifestyle shopping center seamlessly integrated with FOX Hotel Pekanbaru.',
-  },
-  {
-    id: 'proj-3',
-    no: 3,
-    title: 'Luxury Villa & Wellness Resort',
-    category: 'Resort',
-    location: 'Badung, Bali',
-    image: '/images/hotel/showcase-pool-landscape.jpg',
-    createTime: '2025-04-18',
-    updated: '2026-10-02',
-    visibility: true,
-    description: 'Eco-conscious sanctuary blending tropical architecture with holistic wellness retreats.',
+    description:
+      'Modern lifestyle shopping mall seamlessly connected with FOX HARRIS Hotel Pekanbaru, anchored by Cinema XXI, national F&B brands, and family entertainment.',
   },
 ]
 
@@ -529,33 +567,39 @@ export const initialContactUs: ContactUsItem[] = [
     id: 'msg-1',
     no: 1,
     fullName: 'Robert Tan',
+    company: 'Sumatra Equity Partners',
+    topic: 'corporate',
     phone: '+62 811 9876 543',
     email: 'robert.tan@investments.sg',
-    subject: 'Partnership Inquiry for New Hotel Project',
-    message: 'We represent a Singaporean private equity firm looking to co-develop hospitality assets in Sumatra.',
-    createTime: '2026-10-08 14:32',
+    subject: 'Corporate Partnership Inquiry',
+    message: 'We represent a regional investment group interested in strategic hospitality collaborations with PT Halla Mohana.',
+    createTime: '2026-12-10 14:32',
     visibility: false, // unread
   },
   {
     id: 'msg-2',
     no: 2,
     fullName: 'Siti Sarah',
+    company: 'Riau Corporate Events',
+    topic: 'hospitality',
     phone: '+62 812 4455 6677',
     email: 'siti.sarah@eventorganizer.id',
-    subject: 'Ballroom Booking Inquiry Pekanbaru',
-    message: 'Requesting quotation and floor layout for an annual corporate summit for 400 attendees.',
-    createTime: '2026-10-07 10:15',
+    subject: 'FOX Hotel Pekanbaru MICE & Group Booking',
+    message: 'Requesting quotation and ballroom layout for an annual corporate summit for 350 attendees in Q1 2027.',
+    createTime: '2026-12-09 10:15',
     visibility: true, // read
   },
   {
     id: 'msg-3',
     no: 3,
     fullName: 'David Wijaya',
+    company: 'Kopi Nusantara Group',
+    topic: 'leasing',
     phone: '+62 813 7788 9900',
     email: 'david@retailbrands.com',
-    subject: 'Retail Leasing Space at PekanbaruXchange',
-    message: 'Inquiring availability of ground floor F&B retail lot for our specialty coffee brand.',
-    createTime: '2026-10-05 16:50',
+    subject: 'PekanbaruXchange Retail Leasing Inquiry',
+    message: 'Inquiring availability of ground floor F&B retail space at PekanbaruXchange for our specialty coffee flagship outlet.',
+    createTime: '2026-12-08 16:50',
     visibility: true,
   },
 ]
@@ -564,225 +608,476 @@ export const initialGallery: GalleryItem[] = [
   {
     id: 'gal-1',
     no: 1,
-    fullName: 'Michael Chandra',
-    phone: '+62 811 1234 567',
-    email: 'michael.c@photoagency.com',
-    title: 'Rooftop Sky Pool & Twilight Lounge',
-    image: '/images/hotel/pool-rooftop-lounge.jpg',
-    category: 'Architecture',
-    createTime: '2026-09-10 11:20',
+    fullName: 'PT Halla Mohana Media',
+    phone: '+62 761 741 5999',
+    email: 'info@hallamohana.co.id',
+    title: 'FOX HARRIS Hotel — Rooftop Infinity Sky Pool',
+    image: '/images/New-Asset/Hotel/Pool.png',
+    category: 'fox-hotel',
+    createTime: '2026-11-10',
     visibility: true,
   },
   {
     id: 'gal-2',
     no: 2,
-    fullName: 'Clara Setiawan',
-    phone: '+62 812 9988 7766',
-    email: 'clara@lifestylevisuals.id',
-    title: 'Cinema XXI Pekanbaru Xchange',
-    image: '/images/mall/cinema-xxi.jpg',
-    category: 'Retail & Events',
-    createTime: '2026-09-15 15:40',
+    fullName: 'PT Halla Mohana Media',
+    phone: '+62 761 741 5000',
+    email: 'info@hallamohana.co.id',
+    title: 'PekanbaruXchange — Main Illuminated Atrium',
+    image: '/images/New-Asset/Mall%20Photo/ATRIUM.png',
+    category: 'pekanbaruxchange',
+    createTime: '2026-11-15',
     visibility: true,
   },
   {
     id: 'gal-3',
     no: 3,
-    fullName: 'Hendra Gunawan',
-    phone: '+62 813 3344 5566',
-    email: 'hendra.g@dronestudio.com',
-    title: 'Culinary Experience WTF Restaurant Buffet',
-    image: '/images/hotel/restaurant-wtf-buffet.jpg',
-    category: 'Hospitality & Rooms',
-    createTime: '2026-09-22 09:10',
+    fullName: 'PT Halla Mohana Media',
+    phone: '+62 761 741 5999',
+    email: 'info@hallamohana.co.id',
+    title: 'FOX HARRIS Hotel — Deluxe Room Interior',
+    image: '/images/New-Asset/Hotel/Deluxe.png',
+    category: 'fox-hotel',
+    createTime: '2026-11-22',
     visibility: true,
   },
   {
     id: 'gal-4',
     no: 4,
-    fullName: 'Rian Pratama',
-    phone: '+62 812 3322 1100',
-    email: 'rian.p@lifestyle.id',
-    title: 'Alfresco Dining Corridor Promenade',
-    image: '/images/mall/alfresco-dining.jpg',
-    category: 'Retail & Events',
-    createTime: '2026-09-25 14:15',
+    fullName: 'PT Halla Mohana Media',
+    phone: '+62 761 741 5000',
+    email: 'info@hallamohana.co.id',
+    title: 'PekanbaruXchange — Cinema XXI Lounge',
+    image: '/images/New-Asset/Mall%20Photo/XXI%201.png',
+    category: 'pekanbaruxchange',
+    createTime: '2026-11-25',
     visibility: true,
   },
   {
     id: 'gal-5',
     no: 5,
-    fullName: 'Anisa Maharani',
-    phone: '+62 811 5566 7788',
-    email: 'anisa@weddingpro.com',
-    title: 'Grand Ballroom MICE & Wedding',
-    image: '/images/hotel/ballroom-grand-wedding.jpg',
-    category: 'Architecture',
-    createTime: '2026-09-28 16:30',
+    fullName: 'PT Halla Mohana Media',
+    phone: '+62 761 741 5999',
+    email: 'info@hallamohana.co.id',
+    title: 'FOX HARRIS Hotel — Grand Ballroom & MICE Events',
+    image: '/images/hotel/wedding-ballroom.jpg',
+    category: 'events',
+    createTime: '2026-11-28',
     visibility: true,
   },
   {
     id: 'gal-6',
     no: 6,
-    fullName: 'Fajar Nugraha',
-    phone: '+62 813 4455 6677',
-    email: 'fajar@retailphoto.id',
-    title: 'Modern Fashion Retail Corridor',
-    image: '/images/mall/retail-fashion.jpg',
-    category: 'Retail & Events',
-    createTime: '2026-10-01 10:45',
-    visibility: true,
-  },
-  {
-    id: 'gal-7',
-    no: 7,
-    fullName: 'Dewi Lestari',
-    phone: '+62 812 7788 9900',
-    email: 'dewi@interiorlens.id',
-    title: 'Executive Suite Living Room',
-    image: '/images/hotel/room-suite-living.jpg',
-    category: 'Hospitality & Rooms',
-    createTime: '2026-10-03 13:20',
-    visibility: true,
-  },
-  {
-    id: 'gal-8',
-    no: 8,
-    fullName: 'Bambang Sudiro',
-    phone: '+62 811 8899 0011',
-    email: 'bambang@droneaerial.com',
-    title: 'Optik Seis & Lifestyle Plaza',
-    image: '/images/mall/plaza-live-event.jpg',
-    category: 'Retail & Events',
-    createTime: '2026-10-05 09:00',
+    fullName: 'PT Halla Mohana Media',
+    phone: '+62 761 741 5000',
+    email: 'info@hallamohana.co.id',
+    title: 'PekanbaruXchange — Alfresco Dining Promenade',
+    image: '/images/mall/alfresco-dining.jpg',
+    category: 'events',
+    createTime: '2026-12-01',
     visibility: true,
   },
 ]
 
 export const initialCareers: CareerItem[] = [
   {
-    id: 'car-1',
+    id: 'front-office-manager',
     no: 1,
     title: 'Front Office Manager',
-    department: 'Operations',
-    location: 'Jakarta',
+    unit: 'fox-hotel',
+    department: 'operations',
+    location: 'Pekanbaru',
     type: 'Full-time',
-    createTime: '2026-08-01',
-    updated: '2026-10-05',
+    createTime: '2026-11-01',
+    updated: '2026-12-10',
     visibility: true,
     applicantCount: 14,
-    description: 'Oversee front desk operations and ensure exceptional luxury guest experiences.',
+    description:
+      'Lead daily front desk, concierge, and guest relations operations across our 225-room business hotel.',
+    responsibilities: [
+      'Supervise front desk arrival, check-in, guest service, and night audit workflows to maintain four-star service standards.',
+      'Coordinate room inventory allocation closely with Housekeeping and Sales teams for corporate and MICE groups.',
+      'Coach front-line hospitality staff on service recovery, upselling, and guest satisfaction metrics.',
+    ],
+    qualifications: [
+      'Minimum 3 years experience as Front Office Manager or Assistant FOM in a 4-star hotel.',
+      'Strong command of hotel PMS systems, guest relations, and English communication.',
+      'Willing to be based in Pekanbaru, Riau.',
+    ],
   },
   {
-    id: 'car-2',
+    id: 'retail-leasing-marketing',
     no: 2,
-    title: 'Marketing Executive',
-    department: 'Marketing',
+    title: 'Retail Leasing & Marketing Executive',
+    unit: 'pekanbaruxchange',
+    department: 'marketing',
     location: 'Pekanbaru',
     type: 'Full-time',
-    createTime: '2026-08-10',
-    updated: '2026-09-28',
+    createTime: '2026-11-05',
+    updated: '2026-12-10',
     visibility: true,
-    applicantCount: 22,
-    description: 'Develop and implement marketing strategies to promote our properties and mall tenant relations.',
+    applicantCount: 18,
+    description:
+      'Drive tenant acquisition, commercial partnerships, and seasonal community activations across PekanbaruXchange.',
+    responsibilities: [
+      'Identify and negotiate with national and local F&B, fashion, and lifestyle brands to strengthen tenant mix.',
+      'Plan and execute mall promotional campaigns, atrium events, and digital engagement programs.',
+      'Maintain strong commercial relationships with existing tenants to support occupancy and footfall growth.',
+    ],
+    qualifications: [
+      'Bachelor degree in Marketing, Business Management, or Communications.',
+      'Minimum 2 years experience in mall leasing, commercial property, or retail marketing.',
+      'Strong presentation, negotiation, and relationship management skills.',
+    ],
   },
   {
-    id: 'car-3',
+    id: 'chef-de-cuisine',
     no: 3,
-    title: 'Finance Analyst',
-    department: 'Finance',
-    location: 'Jakarta',
+    title: 'Chef de Cuisine',
+    unit: 'fox-hotel',
+    department: 'culinary',
+    location: 'Pekanbaru',
     type: 'Full-time',
-    createTime: '2026-08-15',
-    updated: '2026-09-30',
+    createTime: '2026-11-12',
+    updated: '2026-12-10',
     visibility: true,
     applicantCount: 9,
-    description: 'Analyze financial data and prepare feasibility models for prospective property acquisitions.',
+    description:
+      'Direct culinary standards, seasonal menu innovation, and banquet execution at WTF Restaurant and MICE venues.',
+    responsibilities: [
+      'Lead kitchen brigade operations covering daily buffet breakfast, all-day a la carte dining, and corporate banquet functions.',
+      'Develop contemporary Indonesian and international menus maintaining food quality, hygiene, and food-cost targets.',
+      'Mentor culinary team members to uphold consistent plating excellence and hospitality competition standards.',
+    ],
+    qualifications: [
+      'Minimum 4 years leadership experience in a 4-star hotel kitchen or high-volume restaurant.',
+      'Deep expertise in Indonesian and Western cuisine alongside HACCP food safety standards.',
+      'Strong leadership, inventory control, and banquet planning capabilities.',
+    ],
   },
   {
-    id: 'car-4',
+    id: 'building-engineering-supervisor',
     no: 4,
-    title: 'Chef de Cuisine',
-    department: 'F&B',
+    title: 'Building & Facilities Engineering Supervisor',
+    unit: 'pekanbaruxchange',
+    department: 'operations',
     location: 'Pekanbaru',
     type: 'Full-time',
-    createTime: '2026-09-01',
-    updated: '2026-10-02',
-    visibility: true,
-    applicantCount: 7,
-    description: 'Lead culinary operations and curate premium dining experiences for hotel banquet and restaurant.',
-  },
-  {
-    id: 'car-5',
-    no: 5,
-    title: 'Housekeeping Supervisor',
-    department: 'Operations',
-    location: 'Jakarta',
-    type: 'Full-time',
-    createTime: '2026-09-10',
-    updated: '2026-10-04',
+    createTime: '2026-11-18',
+    updated: '2026-12-10',
     visibility: true,
     applicantCount: 11,
-    description: 'Supervise housekeeping team and maintain stringent 5-star cleanliness and hygiene standards.',
+    description:
+      'Oversee preventive MEP maintenance, building safety systems, and energy reliability across PekanbaruXchange Mall.',
+    responsibilities: [
+      'Manage preventive maintenance schedules for HVAC, electrical, plumbing, fire safety, and elevator systems.',
+      'Coordinate rapid technical response supporting uninterrupted mall retail operations and tenant readiness.',
+      'Ensure workplace safety compliance and vendor supervision during repair or tenant fit-out projects.',
+    ],
+    qualifications: [
+      'Diploma or Bachelor degree in Mechanical, Electrical, or Building Engineering.',
+      'Minimum 3 years supervisory experience in shopping mall or commercial building maintenance.',
+      'Proficient in MEP troubleshooting, safety standards, and energy management.',
+    ],
   },
 ]
 
 export const initialApplicants: CareerApplicant[] = [
   {
     id: 'app-1',
-    jobId: 'car-1',
+    jobId: 'front-office-manager',
     jobTitle: 'Front Office Manager',
+    unit: 'fox-hotel',
     fullName: 'Yusuf Maulana',
     email: 'yusuf.m@gmail.com',
     phone: '+62 812 1111 2222',
-    resumeUrl: '/uploads/resumes/yusuf_resume.pdf',
-    submittedAt: '2026-10-06 11:30',
+    note: '4 years Front Office Supervisor experience at 4-star business hotel in Riau.',
+    submittedAt: '2026-12-09 11:30',
     status: 'Interview',
   },
   {
     id: 'app-2',
-    jobId: 'car-2',
-    jobTitle: 'Marketing Executive',
+    jobId: 'retail-leasing-marketing',
+    jobTitle: 'Retail Leasing & Marketing Executive',
+    unit: 'pekanbaruxchange',
     fullName: 'Nadia Putri',
     email: 'nadia.putri@yahoo.co.id',
     phone: '+62 813 3333 4444',
-    resumeUrl: '/uploads/resumes/nadia_resume.pdf',
-    submittedAt: '2026-10-07 14:15',
+    note: '3 years mall tenant relations & event activation experience in Pekanbaru.',
+    submittedAt: '2026-12-10 14:15',
     status: 'Pending',
   },
 ]
 
-// Custom Hook to read and write persistent CMS data
-export function useCMSState<T>(key: string, initialValue: T): [T, (val: T | ((prev: T) => T)) => void] {
+// ==================== LOW-LEVEL REACTIVE STORAGE HELPERS ====================
+
+export function readCMSItem<T>(key: string, fallback: T): T {
+  if (typeof window === 'undefined') return fallback
+  try {
+    const raw = window.localStorage.getItem(STORAGE_KEY_PREFIX + key)
+    if (!raw) return fallback
+    return JSON.parse(raw) as T
+  } catch {
+    return fallback
+  }
+}
+
+function scheduleCMSSync(key: string) {
+  if (typeof window === 'undefined') return
+  window.setTimeout(() => {
+    window.dispatchEvent(new CustomEvent(CMS_SYNC_EVENT, { detail: { key } }))
+  }, 0)
+}
+
+export function writeCMSItem<T>(key: string, value: T): boolean {
+  if (typeof window === 'undefined') return false
+  try {
+    window.localStorage.setItem(STORAGE_KEY_PREFIX + key, JSON.stringify(value))
+    scheduleCMSSync(key)
+    return true
+  } catch {
+    return false
+  }
+}
+
+export function formatLocalTimestamp(date = new Date()): string {
+  const pad = (n: number) => String(n).padStart(2, '0')
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}`
+}
+
+export function appendActivityLog(entry: {
+  action: string
+  module: string
+  details?: string
+  status?: ActivityLog['status']
+}) {
+  if (typeof window === 'undefined') return
+  const profile = readCMSItem<UserProfile>('user_profile', initialUserProfile)
+  const existing = readCMSItem<ActivityLog[]>('activity_logs', initialActivityLogs)
+  const nextLog: ActivityLog = {
+    id: `log-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+    userId: profile.id,
+    userName: profile.fullName,
+    action: entry.action,
+    module: entry.module,
+    ipAddress: '127.0.0.1',
+    timestamp: formatLocalTimestamp(),
+    status: entry.status ?? 'success',
+    details: entry.details,
+  }
+  writeCMSItem('activity_logs', [nextLog, ...existing].slice(0, 120))
+}
+
+export function appendContactInquiryFromPublic(payload: {
+  fullName: string
+  company?: string
+  topic?: ContactUsItem['topic']
+  phone: string
+  email: string
+  subject?: string
+  message: string
+}) {
+  if (typeof window === 'undefined') return
+  const existing = readCMSItem<ContactUsItem[]>('contact_us', initialContactUs)
+  const nextItem: ContactUsItem = {
+    id: `msg-${Date.now()}`,
+    no: existing.length + 1,
+    fullName: payload.fullName,
+    company: payload.company,
+    topic: payload.topic,
+    phone: payload.phone,
+    email: payload.email,
+    subject: payload.subject,
+    message: payload.message,
+    createTime: formatLocalTimestamp(),
+    visibility: false, // unread
+  }
+  writeCMSItem('contact_us', [nextItem, ...existing])
+}
+
+export function appendCareerApplicantFromPublic(payload: {
+  jobId: string
+  jobTitle: string
+  unit: CareerApplicant['unit']
+  fullName: string
+  email: string
+  phone: string
+  note?: string
+}) {
+  if (typeof window === 'undefined') return
+  const existing = readCMSItem<CareerApplicant[]>('applicants', initialApplicants)
+  const nextApp: CareerApplicant = {
+    id: `app-${Date.now()}`,
+    jobId: payload.jobId,
+    jobTitle: payload.jobTitle,
+    unit: payload.unit,
+    fullName: payload.fullName,
+    email: payload.email,
+    phone: payload.phone,
+    note: payload.note,
+    submittedAt: formatLocalTimestamp(),
+    status: 'Pending',
+  }
+  writeCMSItem('applicants', [nextApp, ...existing])
+
+  const careers = readCMSItem<CareerItem[]>('careers', initialCareers)
+  const updatedCareers = careers.map((c) =>
+    c.id === payload.jobId || c.title === payload.jobTitle
+      ? { ...c, applicantCount: (c.applicantCount || 0) + 1 }
+      : c
+  )
+  writeCMSItem('careers', updatedCareers)
+}
+
+export function exportCMSBackup(): CMSBackupPayload {
+  const data: Record<string, unknown> = {}
+  if (typeof window !== 'undefined') {
+    for (const key of ALL_CMS_KEYS) {
+      const raw = window.localStorage.getItem(STORAGE_KEY_PREFIX + key)
+      if (raw) {
+        try {
+          data[key] = JSON.parse(raw)
+        } catch {
+          // skip corrupt entry
+        }
+      }
+    }
+  }
+  return {
+    version: '2.0',
+    exportedAt: new Date().toISOString(),
+    data,
+  }
+}
+
+export function importCMSBackup(rawJson: string): { ok: boolean; count: number; error?: string } {
+  if (typeof window === 'undefined') return { ok: false, count: 0, error: 'Browser unavailable' }
+  try {
+    const parsed = JSON.parse(rawJson) as Partial<CMSBackupPayload>
+    if (!parsed || typeof parsed !== 'object' || !parsed.data || typeof parsed.data !== 'object') {
+      return { ok: false, count: 0, error: 'Invalid CMS backup JSON format.' }
+    }
+    let count = 0
+    for (const key of ALL_CMS_KEYS) {
+      if (key in parsed.data) {
+        writeCMSItem(key, parsed.data[key])
+        count += 1
+      }
+    }
+    appendActivityLog({
+      action: 'Imported CMS Backup',
+      module: 'General Config',
+      details: `Restored ${count} CMS data collections from JSON backup.`,
+    })
+    return { ok: true, count }
+  } catch {
+    return { ok: false, count: 0, error: 'Could not parse JSON file.' }
+  }
+}
+
+export function resetAllCMSData() {
+  if (typeof window === 'undefined') return
+  for (const key of ALL_CMS_KEYS) {
+    window.localStorage.removeItem(STORAGE_KEY_PREFIX + key)
+    scheduleCMSSync(key)
+  }
+}
+
+// ==================== REACTIVE HOOKS (HYDRATION-SAFE + CROSS-TAB SYNC) ====================
+
+export function useCMSState<T>(
+  key: string,
+  initialValue: T
+): [T, (val: T | ((prev: T) => T)) => void, boolean] {
   const [data, setData] = useState<T>(initialValue)
   const [hydrated, setHydrated] = useState(false)
 
   useEffect(() => {
     if (typeof window === 'undefined') return
-    try {
-      const stored = localStorage.getItem(STORAGE_KEY_PREFIX + key)
-      if (stored) {
-        setData(JSON.parse(stored))
-      }
-    } catch {
-      // fallback to initial
+
+    const syncFromStorage = () => {
+      setData(readCMSItem<T>(key, initialValue))
     }
+
+    syncFromStorage()
     setHydrated(true)
+
+    const onCustomSync = (event: Event) => {
+      const custom = event as CustomEvent<{ key?: string }>
+      if (!custom.detail?.key || custom.detail.key === key) {
+        syncFromStorage()
+      }
+    }
+
+    const onStorage = (event: StorageEvent) => {
+      if (event.key === null || event.key === STORAGE_KEY_PREFIX + key) {
+        syncFromStorage()
+      }
+    }
+
+    window.addEventListener(CMS_SYNC_EVENT, onCustomSync)
+    window.addEventListener('storage', onStorage)
+    return () => {
+      window.removeEventListener(CMS_SYNC_EVENT, onCustomSync)
+      window.removeEventListener('storage', onStorage)
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key])
 
-  const updateData = (val: T | ((prev: T) => T)) => {
-    setData((prev) => {
-      const nextVal = typeof val === 'function' ? (val as (prev: T) => T)(prev) : val
-      if (typeof window !== 'undefined') {
-        try {
-          localStorage.setItem(STORAGE_KEY_PREFIX + key, JSON.stringify(nextVal))
-        } catch {
-          // ignore quota
-        }
-      }
-      return nextVal
-    })
-  }
+  const updateData = useCallback(
+    (val: T | ((prev: T) => T)) => {
+      setData((prev) => {
+        const current = hydrated ? prev : readCMSItem<T>(key, initialValue)
+        const nextVal = typeof val === 'function' ? (val as (prev: T) => T)(current) : val
+        writeCMSItem(key, nextVal)
+        return nextVal
+      })
+    },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [key, hydrated]
+  )
 
-  return [hydrated ? data : initialValue, updateData]
+  return [hydrated ? data : initialValue, updateData, hydrated]
+}
+
+const FULL_ACCESS: RolePermission = {
+  module: 'General Config',
+  canView: true,
+  canCreate: true,
+  canEdit: true,
+  canDelete: true,
+  canToggleVisibility: true,
+}
+
+export function useActiveCMSRole() {
+  const [roles] = useCMSState<AdminRole[]>('admin_roles', initialRoles)
+  const [activeRoleName, setActiveRoleName] = useCMSState<string>(
+    'active_role_name',
+    'Super Administrator'
+  )
+
+  const activeRole = roles.find((r) => r.name === activeRoleName) ?? roles[0]
+
+  const getPermission = useCallback(
+    (module: CMSModuleName): RolePermission => {
+      if (!activeRole) return { ...FULL_ACCESS, module }
+      const found = activeRole.permissions.find((p) => p.module === module)
+      if (!found) return { ...FULL_ACCESS, module }
+      return found
+    },
+    [activeRole]
+  )
+
+  return {
+    roles,
+    activeRole,
+    activeRoleName: activeRole?.name ?? 'Super Administrator',
+    setActiveRoleName,
+    getPermission,
+  }
+}
+
+export function useModulePermission(module: CMSModuleName): RolePermission {
+  const { getPermission } = useActiveCMSRole()
+  return getPermission(module)
 }

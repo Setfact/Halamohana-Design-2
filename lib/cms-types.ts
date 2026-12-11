@@ -1,7 +1,9 @@
 export interface GeneralConfig {
   status: 'active' | 'maintenance'
+  maintenanceMessage: string
   logo: string
   footerLogo: string
+  companyStructureImage: string
   copyright: string
   checkIpLogin: boolean
   allowedIps: string[]
@@ -14,6 +16,14 @@ export interface GeneralConfig {
     address: string
     phone: string
     fax: string
+  }
+  whatsappContacts: {
+    corporate: string
+    corporateDisplay: string
+    foxHotel: string
+    foxHotelDisplay: string
+    pekanbaruXchange: string
+    pekanbaruXchangeDisplay: string
   }
   autoSendEmail: {
     sendContactUs: string
@@ -41,8 +51,21 @@ export interface AdminUser {
   createdAt: string
 }
 
+export type CMSModuleName =
+  | 'General Config'
+  | 'User Management'
+  | 'Page Navigation'
+  | 'Media Library'
+  | 'Banners'
+  | 'News & Media'
+  | 'Corporate Info'
+  | 'Manage Project'
+  | 'Contact Inquiries'
+  | 'Gallery'
+  | 'Careers'
+
 export interface RolePermission {
-  module: string
+  module: CMSModuleName | string
   canView: boolean
   canCreate: boolean
   canEdit: boolean
@@ -74,7 +97,8 @@ export interface PageAdminItem {
   id: string
   no: number
   title: string
-  navigation: string // e.g. /about, /properties
+  titleId?: string
+  navigation: string
   createdTime: string
   updated: string
   visibility: boolean
@@ -84,7 +108,7 @@ export interface PageAdminItem {
 export interface MediaImage {
   id: string
   name: string
-  directory: string // e.g. /uploads/images/hero/
+  directory: string
   url: string
   size: string
   dimensions: string
@@ -96,7 +120,7 @@ export interface MediaImage {
 export interface MediaDocument {
   id: string
   name: string
-  directory: string // e.g. /uploads/docs/reports/
+  directory: string
   url: string
   size: string
   fileType: string
@@ -119,11 +143,15 @@ export interface BannerItem {
   updated: string
 }
 
+export type CMSNewsCategory = 'corporate' | 'pekanbaruxchange' | 'fox-hotel'
+
 export interface NewsItem {
   id: string
   no: number
   title: string
   url: string // slug
+  category: CMSNewsCategory
+  location: string
   date: string
   excerpt: string
   description: string // rich text HTML
@@ -150,8 +178,9 @@ export interface CorporateInfoItem {
 export interface ProjectItem {
   id: string
   no: number
+  slug?: 'fox-hotel' | 'pekanbaruxchange' | string
   title: string
-  category: string // Hotel, Mall, Resort, Mixed-Use
+  category: string
   location: string
   image: string
   createTime: string
@@ -160,17 +189,23 @@ export interface ProjectItem {
   description?: string
 }
 
+export type CMSContactTopic = 'corporate' | 'leasing' | 'hospitality'
+
 export interface ContactUsItem {
   id: string
   no: number
   fullName: string
+  company?: string
+  topic?: CMSContactTopic
   phone: string
   email: string
   subject?: string
   message: string
   createTime: string
-  visibility: boolean // used for read / unread status
+  visibility: boolean // true = read, false = unread
 }
+
+export type CMSGalleryCategory = 'fox-hotel' | 'pekanbaruxchange' | 'events'
 
 export interface GalleryItem {
   id: string
@@ -180,22 +215,27 @@ export interface GalleryItem {
   email: string
   title: string
   image: string
-  category: string
+  category: CMSGalleryCategory | string
   createTime: string
   visibility: boolean
 }
+
+export type CMSCareerUnit = 'fox-hotel' | 'pekanbaruxchange'
 
 export interface CareerItem {
   id: string
   no: number
   title: string
-  department: string
+  unit: CMSCareerUnit
+  department: 'operations' | 'marketing' | 'culinary' | string
   location: string
   type: string
   createTime: string
   updated: string
   visibility: boolean
   description?: string
+  responsibilities?: string[]
+  qualifications?: string[]
   applicantCount: number
 }
 
@@ -203,10 +243,18 @@ export interface CareerApplicant {
   id: string
   jobId: string
   jobTitle: string
+  unit?: CMSCareerUnit
   fullName: string
   email: string
   phone: string
-  resumeUrl: string
+  note?: string
+  resumeUrl?: string
   submittedAt: string
   status: 'Pending' | 'Interview' | 'Accepted' | 'Rejected'
+}
+
+export interface CMSBackupPayload {
+  version: '2.0'
+  exportedAt: string
+  data: Record<string, unknown>
 }

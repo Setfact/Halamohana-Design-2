@@ -21,48 +21,48 @@ export default function ModalDialog({
   maxWidth = 'max-w-2xl',
 }: ModalDialogProps) {
   useEffect(() => {
-    if (isOpen) {
-      document.body.style.overflow = 'hidden'
-    } else {
-      document.body.style.overflow = ''
+    if (!isOpen) return
+    document.body.style.overflow = 'hidden'
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') onClose()
     }
+    window.addEventListener('keydown', onKeyDown)
     return () => {
       document.body.style.overflow = ''
+      window.removeEventListener('keydown', onKeyDown)
     }
-  }, [isOpen])
+  }, [isOpen, onClose])
 
   if (!isOpen) return null
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-      {/* Backdrop */}
       <div
-        className="fixed inset-0 bg-black/50 backdrop-blur-xs transition-opacity"
+        className="fixed inset-0 bg-[#132217]/55 backdrop-blur-xs transition-opacity"
         onClick={onClose}
         aria-hidden="true"
       />
 
-      {/* Modal Container */}
       <div
-        className={`relative z-10 w-full ${maxWidth} max-h-[90vh] flex flex-col rounded-sm border border-[#dde0cc] bg-white shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-150`}
+        className={`relative z-10 flex max-h-[90vh] w-full ${maxWidth} flex-col overflow-hidden rounded border border-[#d6e0d4] bg-white shadow-2xl`}
         role="dialog"
         aria-modal="true"
       >
-        {/* Header */}
-        <div className="flex items-center justify-between border-b border-[#dde0cc] bg-[#F8F9F4] px-6 py-4">
+        <div className="flex items-center justify-between border-b border-[#e1e8de] bg-[#f7f9f5] px-6 py-4">
           <div>
-            <h3 className="font-serif text-lg font-bold text-[#2A2E1F]">{title}</h3>
-            {subtitle && <p className="text-xs text-[#6b6b55] mt-0.5">{subtitle}</p>}
+            <h3 className="font-serif text-lg font-bold text-[#141c16]">{title}</h3>
+            {subtitle && <p className="mt-0.5 text-xs text-[#68736a]">{subtitle}</p>}
           </div>
           <button
+            type="button"
             onClick={onClose}
-            className="flex h-8 w-8 items-center justify-center rounded text-gray-400 hover:bg-[#eef0e6] hover:text-[#2A2E1F] transition-colors"
+            aria-label="Close dialog"
+            className="flex h-8 w-8 items-center justify-center rounded text-[#68736a] hover:bg-[#e8f0e6] hover:text-[#141c16] transition-colors"
           >
             <X size={16} />
           </button>
         </div>
 
-        {/* Scrollable Body */}
         <div className="flex-1 overflow-y-auto p-6">{children}</div>
       </div>
     </div>

@@ -939,180 +939,45 @@
 
 /* ==================== TAB 4: COMPANY STRUCTURE (OFFICIAL TMT GROUP ORG CHART) ==================== */
 .hm-about-v2 .about-org-canvas {
-  background-color: var(--hm-ivory);
-  border: 1px solid var(--hm-border);
-  border-radius: 2px;
-  padding: clamp(2rem, 4vw, 3.5rem) clamp(1.25rem, 3vw, 2.75rem);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-}
-
-.hm-about-v2 .about-org-parent {
-  width: 100%;
-  max-width: 24rem;
-  background-color: var(--hm-dark-emerald);
-  color: var(--hm-white);
-  border-radius: 2px;
-  padding: 1.5rem 2rem;
-  text-align: center;
-  position: relative;
-}
-
-.hm-about-v2 .about-org-parent::after {
-  content: '';
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  height: 3px;
-  background: linear-gradient(90deg, var(--hm-gold-accent) 0%, var(--hm-green) 55%, var(--hm-coral) 100%);
-}
-
-.hm-about-v2 .about-org-parent-sub {
-  font-family: var(--hm-font-body);
-  font-size: 0.72rem;
-  font-weight: 600;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: rgba(255, 255, 255, 0.74);
-  margin-bottom: 0.35rem;
-}
-
-.hm-about-v2 .about-org-parent-name {
-  font-family: var(--hm-font-display);
-  font-size: 1.55rem;
-  line-height: 1.2;
-  font-weight: 400;
-}
-
-.hm-about-v2 .about-org-trunk {
-  width: 1.5px;
-  height: 2.5rem;
-  background-color: var(--hm-border-strong);
-  transform-origin: top center;
-}
-
-.hm-about-v2 .about-org-rail {
-  width: 86%;
-  height: 1.5px;
-  background-color: var(--hm-border-strong);
-  transform-origin: center;
-}
-
-.hm-about-v2 .about-org-row {
-  width: 100%;
-  display: grid;
-  gap: 1rem;
-}
-
-.hm-about-v2 .about-org-row.is-upper {
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  margin-bottom: 1.25rem;
-}
-
-.hm-about-v2 .about-org-row.is-lower {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  max-width: 56rem;
-  margin-inline: auto;
-}
-
-.hm-about-v2 .about-org-branch {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-}
-
-.hm-about-v2 .about-org-stem {
-  width: 1.5px;
-  height: 1.6rem;
-  background-color: var(--hm-border-strong);
-}
-
-.hm-about-v2 .about-org-node {
-  width: 100%;
-  height: 100%;
   background-color: var(--hm-white);
   border: 1px solid var(--hm-border);
-  border-top-width: 3px;
   border-radius: 2px;
-  padding: 1.25rem 1.05rem;
+  padding: clamp(1.5rem, 3vw, 2.5rem);
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
-  text-align: center;
-  gap: 0.45rem;
-  transition: transform 0.25s ease, border-color 0.25s ease;
+  gap: 1.75rem;
 }
 
-.hm-about-v2 .about-org-node:hover {
-  transform: translateY(-2px);
+.hm-about-v2 .about-org-chart-figure {
+  margin: 0;
+  width: 100%;
+  background-color: var(--hm-white);
 }
 
-.hm-about-v2 .about-org-node[data-accent='amber'] { border-top-color: #d49b1a; }
-.hm-about-v2 .about-org-node[data-accent='plum'] { border-top-color: #812572; }
-.hm-about-v2 .about-org-node[data-accent='sky'] { border-top-color: #2f80c2; }
-.hm-about-v2 .about-org-node[data-accent='green'] { border-top-color: #1e7a38; }
-.hm-about-v2 .about-org-node[data-accent='teal'] { border-top-color: #118789; }
-.hm-about-v2 .about-org-node[data-accent='indigo'] { border-top-color: #3f4f9c; }
-.hm-about-v2 .about-org-node[data-accent='blue'] { border-top-color: #2060a8; }
-
-.hm-about-v2 .about-org-node.is-halla {
-  border: 2px solid var(--hm-green);
-  border-top: 4px solid var(--hm-coral);
-  background: linear-gradient(180deg, #ffffff 0%, #f5faf6 100%);
-  padding: 1.5rem 1.25rem;
+.hm-about-v2 .about-org-chart-scroll {
+  width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
 }
 
-.hm-about-v2 .about-org-node.is-mahadasha {
-  background-color: #fcf9fc;
-  border-color: rgba(129, 37, 114, 0.32);
-  border-top-color: #812572;
+.hm-about-v2 .about-org-chart-crop {
+  width: 100%;
+  overflow: hidden;
 }
 
-.hm-about-v2 .about-org-node-logo {
-  width: 3.5rem;
+.hm-about-v2 .about-org-chart-img {
+  width: 100%;
   height: auto;
-  margin-bottom: 0.2rem;
-}
-
-.hm-about-v2 .about-org-node-name {
-  font-family: var(--hm-font-body);
-  color: var(--hm-ink-heading);
-  font-size: 0.88rem;
-  line-height: 1.38;
-  font-weight: 600;
-}
-
-.hm-about-v2 .about-org-node.is-halla .about-org-node-name {
-  font-family: var(--hm-font-display);
-  font-size: 1.2rem;
-  font-weight: 400;
-  color: var(--hm-green-dark);
-}
-
-.hm-about-v2 .about-org-node-role {
-  display: inline-block;
-  padding: 0.22rem 0.55rem;
-  border-radius: 2px;
-  font-size: 0.7rem;
-  font-weight: 600;
-  letter-spacing: 0.04em;
-  background-color: var(--hm-green-soft);
-  color: var(--hm-green-dark);
-}
-
-.hm-about-v2 .about-org-node.is-mahadasha .about-org-node-role {
-  background-color: rgba(129, 37, 114, 0.1);
-  color: #6b1d5e;
+  display: block;
+  margin-bottom: -14%;
 }
 
 .hm-about-v2 .about-org-note {
   width: 100%;
-  margin-top: 2rem;
+  margin-top: 0.25rem;
   padding: 1.5rem 1.75rem;
-  background-color: var(--hm-white);
+  background-color: var(--hm-ivory);
   border: 1px solid var(--hm-border);
   border-left: 3px solid var(--hm-green);
   border-radius: 2px;
@@ -1279,10 +1144,6 @@
   gap: 0.85rem;
 }
 
-.hm-about-v2 .about-ethics-card.is-coral {
-  border-left-color: var(--hm-coral);
-}
-
 .hm-about-v2 .about-ethics-card-head {
   display: flex;
   align-items: center;
@@ -1299,11 +1160,6 @@
   flex-shrink: 0;
   background-color: var(--hm-green-soft);
   color: var(--hm-green-dark);
-}
-
-.hm-about-v2 .about-ethics-card.is-coral .about-ethics-icon {
-  background-color: var(--hm-coral-soft);
-  color: var(--hm-coral);
 }
 
 .hm-about-v2 .about-ethics-title {
@@ -1476,21 +1332,6 @@
   .hm-about-v2 .about-blade:last-child {
     border-bottom: 0;
   }
-
-  .hm-about-v2 .about-org-rail,
-  .hm-about-v2 .about-org-stem {
-    display: none;
-  }
-
-  .hm-about-v2 .about-org-trunk {
-    height: 1.5rem;
-  }
-
-  .hm-about-v2 .about-org-row.is-upper,
-  .hm-about-v2 .about-org-row.is-lower {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    max-width: none;
-  }
 }
 
 @media screen and (max-width: 767px) {
@@ -1515,11 +1356,13 @@
 
   .hm-about-v2 .about-ov-mini-grid,
   .hm-about-v2 .about-mission-grid,
-  .hm-about-v2 .about-org-row.is-upper,
-  .hm-about-v2 .about-org-row.is-lower,
   .hm-about-v2 .about-asset-card,
   .hm-about-v2 .about-stakeholders-grid {
     grid-template-columns: 1fr;
+  }
+
+  .hm-about-v2 .about-org-chart-crop {
+    min-width: 38rem;
   }
 
   .hm-about-v2 .about-ledger-trigger {
